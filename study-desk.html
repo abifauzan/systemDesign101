@@ -1,0 +1,632 @@
+<title>System Design Study Desk</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: study desk. Week rail on the left, one week's checklist in the middle, practice timer beside it. */
+:root{
+  --bg:#f4f6f8; --surface:#ffffff; --ink:#16202b; --muted:#5b6876; --line:#dde2e8;
+  --accent:#1f5fbf; --accent-soft:#e7eefa; --practice:#a85a08; --practice-soft:#fbf0e3;
+  --code:#1d7a80; --story:#7c4aa6; --done:#2f7d4f; --done-soft:#e5f3ea;
+  --display:"Space Grotesk",ui-sans-serif,system-ui,sans-serif;
+  --body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SF Mono",Menlo,monospace;
+}
+/* Always light, by request */
+:root{color-scheme:light}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 48px}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+.top h1{font-size:28px}
+.top p{margin:4px 0 0;color:var(--muted)}
+.overall{display:flex;flex-direction:column;gap:8px;min-width:min(100%,320px)}
+.overall-row{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+.overall-row b{color:var(--ink);font-family:var(--mono);font-weight:500}
+.bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--done);border-radius:99px;transition:width .3s}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;padding:3px;background:var(--surface);gap:2px}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+
+/* grid */
+.grid{display:grid;grid-template-columns:230px minmax(0,1fr) 270px;gap:20px;align-items:start}
+@media (max-width:1020px){.grid{grid-template-columns:200px minmax(0,1fr)}.side{grid-column:1/-1}}
+@media (max-width:720px){.grid{grid-template-columns:minmax(0,1fr)}}
+
+/* week rail */
+.rail{display:flex;flex-direction:column;gap:2px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+.phase{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:12px 10px 4px;font-weight:600}
+.phase:first-child{padding-top:0}
+.wk{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:8px;border:0;background:none;text-align:left;
+  padding:7px 10px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.wk:hover{background:var(--surface)}
+.wk[aria-current="true"]{background:var(--surface);box-shadow:0 0 0 1px var(--line)}
+.wk .num{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.wk .nm{font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wk .pct{font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wk.full .pct{color:var(--done);font-weight:500}
+@media (max-width:720px){
+  .rail{position:static;flex-direction:row;overflow-x:auto;gap:6px;padding-bottom:4px}
+  .phase{display:none}
+  .wk{grid-template-columns:auto;flex:0 0 auto;padding:6px 12px;border:1px solid var(--line);background:var(--surface)}
+  .wk .nm,.wk .pct{display:none}
+  .wk .num{font-size:13px;color:var(--ink)}
+  .wk[aria-current="true"]{background:var(--accent);border-color:var(--accent)}
+  .wk[aria-current="true"] .num{color:var(--surface)}
+}
+
+/* week view */
+.week{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:22px;min-width:0}
+@media (max-width:520px){.week{padding:18px 14px}}
+.wk-head{display:flex;flex-direction:column;gap:8px}
+.eyebrow{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.wk-head h2{font-size:26px}
+.goal{margin:0;color:var(--muted);max-width:62ch}
+.wk-stats{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:var(--muted)}
+.wk-stats b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.nav{display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:16px}
+.nav button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;cursor:pointer;font-size:14px}
+.nav button:hover{border-color:var(--accent);color:var(--accent)}
+.nav button:disabled{opacity:.4;cursor:default;border-color:var(--line);color:var(--ink)}
+
+.group{display:flex;flex-direction:column;gap:6px}
+.group h3{font-size:15px;display:flex;align-items:center;gap:8px}
+.group h3 small{font-family:var(--body);font-weight:400;font-size:13px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:0 0 auto}
+.k-read{--c:var(--accent)} .k-practice{--c:var(--practice)} .k-code{--c:var(--code)} .k-story{--c:var(--story)}
+
+.item{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:start;padding:10px 12px;border-radius:8px;border:1px solid transparent}
+.item:hover{background:var(--bg)}
+.item.next{border-color:var(--c);background:color-mix(in srgb,var(--c) 7%,var(--surface))}
+.item input{width:18px;height:18px;margin:2px 0 0;accent-color:var(--done);cursor:pointer}
+.item .t{font-weight:500;cursor:pointer}
+.item.done .t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12.5px;color:var(--muted);margin-top:2px}
+.meta .min{font-family:var(--mono)}
+.note{font-size:13px;color:var(--muted);margin-top:4px;max-width:60ch}
+.note code{font-family:var(--mono);font-size:12px;background:var(--bg);padding:1px 5px;border-radius:4px;border:1px solid var(--line)}
+.pill{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--c);margin-left:6px}
+.open{font-size:13px;font-weight:500;text-decoration:none;white-space:nowrap;padding:4px 10px;border-radius:6px;border:1px solid var(--line);background:var(--surface)}
+.open:hover{border-color:var(--accent)}
+.nolink{font-size:12px;color:var(--muted);white-space:nowrap;padding-top:4px}
+
+/* side */
+.side{display:flex;flex-direction:column;gap:16px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px)}
+@media (max-width:1020px){.side{position:static;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h3{font-size:16px}
+.card p{margin:0;font-size:13.5px;color:var(--muted)}
+.clock{font-family:var(--mono);font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1}
+.phase-now{font-weight:600;font-size:14px}
+.phase-hint{font-size:13px;color:var(--muted);min-height:2.6em}
+.tl{display:flex;gap:2px;height:10px}
+.tl span{background:var(--line);border-radius:2px;position:relative;overflow:hidden}
+.tl span i{position:absolute;inset:0 auto 0 0;background:var(--practice);width:0}
+.tl-labels{display:flex;gap:2px;font-size:10.5px;color:var(--muted);font-family:var(--mono)}
+.tl-labels span{overflow:hidden;white-space:nowrap}
+.btns{display:flex;gap:8px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 14px;cursor:pointer;font-size:14px}
+.btn.primary{background:var(--practice);border-color:var(--practice);color:var(--surface);font-weight:600}
+.legend{display:flex;flex-direction:column;gap:6px;font-size:13px}
+.legend div{display:flex;align-items:center;gap:8px}
+.save{font-size:12px;color:var(--muted)}
+.save[data-s="account"]{color:var(--done)}
+.io{display:flex;flex-wrap:wrap;gap:8px}
+.btn.sm{padding:5px 12px;font-size:13px}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary:hover{color:var(--surface)}
+.io-msg{font-size:12.5px;color:var(--muted);min-height:1.2em}
+.io-msg[data-s="ok"]{color:var(--done)}
+.io-msg[data-s="err"]{color:#b42318}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>System Design Study Desk</h1>
+      <p>One week at a time. Tick things off as you go. Each link opens the rendered page with its diagrams.</p>
+    </div>
+    <div class="overall">
+      <div class="seg" role="group" aria-label="Plan length">
+        <button id="trk-full" type="button" aria-pressed="true">12-week plan</button>
+        <button id="trk-fast" type="button" aria-pressed="false">4-week fast track</button>
+      </div>
+      <div class="overall-row"><span>Overall progress</span><span><b id="ov-n">0</b> of <b id="ov-t">0</b> done</span></div>
+      <div class="bar"><i id="ov-bar" style="width:0"></i></div>
+      <div class="save" id="save" data-s="local">Progress is saved in this browser</div>
+      <div class="io">
+        <button class="btn sm" id="io-export" type="button">Export progress</button>
+        <button class="btn sm" id="io-import" type="button">Import progress</button>
+        <input type="file" id="io-file" accept=".json,application/json" hidden>
+      </div>
+      <div class="io-msg" id="io-msg" role="status"></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <nav class="rail" id="rail" aria-label="Weeks"></nav>
+
+    <main class="week" id="week" aria-live="polite"></main>
+
+    <aside class="side">
+      <section class="card" aria-labelledby="tm-h">
+        <h3 id="tm-h">45-minute practice timer</h3>
+        <p>Use it for every practice design. It walks you through the stages an interviewer expects.</p>
+        <div class="clock" id="tm-clock">45:00</div>
+        <div>
+          <div class="phase-now" id="tm-phase">Ready</div>
+          <div class="phase-hint" id="tm-hint">Press Start when you have the problem in front of you.</div>
+        </div>
+        <div class="tl" id="tm-tl"></div>
+        <div class="tl-labels" id="tm-lb"></div>
+        <div class="btns">
+          <button class="btn primary" id="tm-go" type="button">Start</button>
+          <button class="btn" id="tm-reset" type="button">Reset</button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="hw-h">
+        <h3 id="hw-h">How each week works</h3>
+        <div class="legend">
+          <div><span class="dot k-read"></span><span><b>Learn</b>: read or watch the linked pages</span></div>
+          <div><span class="dot k-practice"></span><span><b>Practice</b>: design it yourself first, then open the reference</span></div>
+          <div><span class="dot k-code"></span><span><b>Code</b>: work through that topic's problems</span></div>
+          <div><span class="dot k-story"></span><span><b>Behavioral</b>: write one story in the STAR format</span></div>
+        </div>
+        <p>The highlighted item is your next step. About 10–12 hours a week.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var BBG=function(s){return "https://bytebytego.com/guides/"+s};
+var TIH=function(s){return "https://www.techinterviewhandbook.org/"+s+"/"};
+var SDP=function(a){return "https://github.com/donnemartin/system-design-primer#"+a};
+var SOL=function(s){return "https://github.com/donnemartin/system-design-primer/blob/master/solutions/system_design/"+s+"/README.md"};
+var YT=function(id){return "https://www.youtube.com/watch?v="+id};
+var ALGO=function(s){return "https://algomaster.io/learn/system-design-interviews/"+s};
+var MLS=function(s){return "https://github.com/chiphuyen/machine-learning-systems-design/blob/master/content/"+s+".md"};
+
+function source(u){
+  if(!u) return "Your own work";
+  if(u.indexOf("bytebytego")>-1) return "ByteByteGo";
+  if(u.indexOf("techinterviewhandbook")>-1) return "Tech Interview Handbook";
+  if(u.indexOf("system-design-primer")>-1) return "System Design Primer";
+  if(u.indexOf("youtube")>-1) return "Video";
+  if(u.indexOf("algomaster")>-1) return "AlgoMaster";
+  if(u.indexOf("machine-learning-systems-design")>-1) return "ML Systems Design";
+  if(u.indexOf("awesome-scalability")>-1) return "Awesome Scalability";
+  if(u.indexOf("engineering-blogs")>-1) return "Engineering Blogs";
+  if(u.indexOf("checkcheckzz")>-1) return "System Design Interview";
+  if(u.indexOf("front-end-interview")>-1) return "Front End Interview Handbook";
+  return "Link";
+}
+var KIND={read:"k-read",watch:"k-read",notes:"k-read",practice:"k-practice",code:"k-code",story:"k-story"};
+var GROUPS=[["Learn",["read","watch","notes"],"k-read"],["Practice",["practice"],"k-practice"],["Code",["code"],"k-code"],["Behavioral",["story"],"k-story"]];
+var PRACTICE_NOTE="Run the timer and design it yourself first. Then open the reference and note what you missed.";
+
+/* [kind, title, url, minutes, note, fastTrackWeek] */
+var WEEKS=[
+ {phase:"Foundations",t:"How the interview works",goal:"Know what each interview round looks for, and have a repeatable 45-minute way to approach any design question.",items:[
+  ["read","Software engineering interview guide",TIH("software-engineering-interview-guide"),30,"The whole process, end to end.",1],
+  ["read","Coding interview study plan",TIH("coding-interview-study-plan"),20,"Pick the track that fits your timeline and stick to it.",1],
+  ["read","System design interviews: overview",TIH("system-design"),20,"",0],
+  ["read","How to approach a system design question",SDP("how-to-approach-a-system-design-interview-question"),30,"The 4-step framework. The timer on this page follows it.",1],
+  ["read","A systematic interview framework","https://github.com/checkcheckzz/system-design-interview",20,"Read the tips at the top; skim the company list.",0],
+  ["read","Performance vs scalability, latency vs throughput",SDP("performance-vs-scalability"),20,"",1],
+  ["read","Availability vs consistency (CAP)",SDP("availability-vs-consistency"),20,"",1],
+  ["practice","Design Pastebin / bit.ly",SOL("pastebin"),60,PRACTICE_NOTE,0],
+  ["code","Arrays",TIH("algorithms/array"),120,"",4],
+  ["code","Strings",TIH("algorithms/string"),120,"",4],
+  ["code","Hash tables",TIH("algorithms/hash-table"),90,"",4],
+  ["story","Behavioral interviews: the basics",TIH("behavioral-interview"),30,"",4],
+  ["story","Behavioral interviews for senior candidates",TIH("behavioral-interview-senior-candidates"),30,"Read this one carefully. It covers what interviewers expect at your level.",4],
+  ["story","Write your self-introduction",TIH("self-introduction"),45,"Keep it to about 90 seconds. Save it in <code>behavioral/stories.md</code>.",4]
+ ]},
+ {phase:"Foundations",t:"Building blocks: traffic and caching",goal:"Explain how a request travels from the user to your servers, and where caching helps or hurts.",items:[
+  ["read","Domain name system (DNS)",SDP("domain-name-system"),15,"",1],
+  ["read","Content delivery networks",SDP("content-delivery-network"),15,"",1],
+  ["read","Load balancers",SDP("load-balancer"),20,"",1],
+  ["read","Reverse proxies",SDP("reverse-proxy-web-server"),10,"",0],
+  ["read","Application layer and microservices",SDP("application-layer"),15,"",0],
+  ["read","Caching",SDP("cache"),25,"",1],
+  ["read","Must-know system design building blocks",BBG("must-know-system-design-building-blocks"),10,"A one-picture summary. Good to revisit before an interview.",1],
+  ["read","Reverse proxy vs API gateway vs load balancer",BBG("reverse-proxy-vs-api-gateway-vs-load-balancer"),10,"",0],
+  ["read","Load balancing algorithms",BBG("top-6-load-balancing-algorithms"),10,"",0],
+  ["read","Caching strategies",BBG("top-5-caching-strategies"),10,"",0],
+  ["read","How caches go wrong",BBG("how-can-cache-systems-go-wrong"),10,"Stampede, penetration, avalanche. Interviewers like asking about these.",0],
+  ["read","Consistent hashing",BBG("consistent-hashing"),10,"",1],
+  ["practice","Design a query cache",SOL("query_cache"),60,PRACTICE_NOTE,0],
+  ["code","Linked lists",TIH("algorithms/linked-list"),90,"",0],
+  ["code","Stacks",TIH("algorithms/stack"),60,"",0],
+  ["code","Queues",TIH("algorithms/queue"),60,"",0],
+  ["story","Story: a production incident you handled","",45,"What broke, what you did in the first hour, what you changed afterwards.",4]
+ ]},
+ {phase:"Foundations",t:"Databases and consistency",goal:"Choose a database for a given problem and explain how it is replicated, sharded and locked.",items:[
+  ["read","Databases: replication, sharding, SQL vs NoSQL",SDP("database"),60,"The longest section of the primer and one of the most useful.",1],
+  ["read","Consistency patterns",SDP("consistency-patterns"),10,"",1],
+  ["read","Availability patterns",SDP("availability-patterns"),15,"",0],
+  ["read","Database isolation levels",BBG("what-are-database-isolation-levels"),10,"Important for payments later.",1],
+  ["read","A crash course in database sharding",BBG("a-crash-course-in-database-sharding"),10,"",0],
+  ["read","How to choose the right database",BBG("how-to-choose-the-right-database"),10,"",0],
+  ["read","Pessimistic vs optimistic locking",BBG("pessimistic-vs-optimistic-locking"),10,"Important for payments later.",1],
+  ["read","Eventual consistency patterns",BBG("top-eventual-consistency-patterns-you-must-know"),10,"",0],
+  ["read","CAP theorem, often misunderstood",BBG("cap-theorem-one-of-the-most-misunderstood-terms"),10,"",1],
+  ["practice","Design a social graph store",SOL("social_graph"),60,PRACTICE_NOTE,0],
+  ["code","Trees",TIH("algorithms/tree"),120,"",0],
+  ["code","Binary search and sorting",TIH("algorithms/sorting-searching"),90,"",0],
+  ["story","Story: a technical decision you disagreed with","",45,"How you made your case, and what happened.",4]
+ ]},
+ {phase:"Distributed systems",t:"Async work, messaging, microservices",goal:"Decide when to use a queue or an event stream, and what goes wrong when messages are lost or duplicated.",items:[
+  ["read","Asynchronism: queues and back pressure",SDP("asynchronism"),15,"",0],
+  ["read","Communication: TCP, UDP, RPC, REST",SDP("communication"),20,"",0],
+  ["read","Kafka 101",BBG("the-ultimate-kafka-101-you-cannot-miss"),10,"",0],
+  ["read","Can Kafka lose messages?",BBG("can-kafka-lose-messages"),10,"",0],
+  ["read","Orchestration vs choreography",BBG("orchestration-vs-choreography-microservices"),10,"",0],
+  ["read","Event sourcing",BBG("how-do-we-incorporate-event-sourcing-into-the-systems"),10,"",0],
+  ["read","Change data capture",BBG("change-data-capture-key-to-leverage-real-time-data"),10,"",0],
+  ["read","Why distributed locks",BBG("why-do-we-need-to-use-a-distributed-lock"),10,"",0],
+  ["read","Polling, SSE, WebSocket",BBG("shortlong-polling-sse-websocket"),10,"",0],
+  ["practice","Design a web crawler",SOL("web_crawler"),60,PRACTICE_NOTE,0],
+  ["code","Heaps",TIH("algorithms/heap"),90,"",0],
+  ["code","Graphs: BFS and DFS",TIH("algorithms/graph"),120,"",4],
+  ["story","Story: mentoring someone or growing your team","",45,"",4]
+ ]},
+ {phase:"Distributed systems",t:"Feeds and social systems",goal:"Design read-heavy systems with fan-out, ranking and rate limits.",items:[
+  ["read","Real-world case studies: Twitter, Instagram, Facebook","https://github.com/binhnguyennus/awesome-scalability",45,"Pick 2 or 3 posts from the case studies sections.",0],
+  ["practice","Design the Twitter timeline and search",SOL("twitter"),60,PRACTICE_NOTE,0],
+  ["practice","Design a news feed",YT("9-hjBGxuiEs"),60,PRACTICE_NOTE,3],
+  ["practice","Design a rate limiter",YT("mhUQe4BKZXs"),45,PRACTICE_NOTE+" Rate limiting matters a lot in payments.",3],
+  ["code","Graphs: topological sort",TIH("algorithms/graph"),90,"",0],
+  ["story","Story: delivering under a tight deadline","",45,"",4]
+ ]},
+ {phase:"Distributed systems",t:"Scaling end to end",goal:"Take a design from one server to millions of users, and name the bottleneck at each step.",items:[
+  ["practice","Scale a system to millions of users",SOL("scaling_aws"),60,"Read this as a walkthrough. It is the best single overview of scaling.",0],
+  ["practice","Design a sales-rank service",SOL("sales_rank"),60,PRACTICE_NOTE,0],
+  ["read","Strategies to scale a database",BBG("7-must-know-strategies-to-scale-your-database"),10,"",0],
+  ["read","Scalability strategies",BBG("8-must-know-scalability-strategies"),10,"",0],
+  ["read","Strategies to reduce latency",BBG("top-5-strategies-to-reduce-latency"),10,"",0],
+  ["practice","Design a chat app",BBG("how-do-we-design-a-chat-application-like-whatsapp-facebook-messenger-or-discord"),60,PRACTICE_NOTE,3],
+  ["practice","Design a notification service",ALGO("design-notification-service"),60,PRACTICE_NOTE,0],
+  ["code","Intervals",TIH("algorithms/interval"),60,"",0],
+  ["code","Dynamic programming: part 1",TIH("algorithms/dynamic-programming"),120,"",0],
+  ["story","Story: a failure and what you learned","",45,"",4]
+ ]},
+ {phase:"Distributed systems",t:"Classic problems and object design",goal:"Handle the common smaller problems quickly, and model classes cleanly when asked.",items:[
+  ["practice","Object design: LRU cache, parking lot, call center, chat","https://github.com/donnemartin/system-design-primer/tree/master/solutions/object_oriented_design",90,"Each folder has a worked notebook.",0],
+  ["practice","Design a URL shortener at scale",ALGO("design-url-shortener"),45,PRACTICE_NOTE,0],
+  ["practice","Design a unique ID generator",BBG("explaining-5-unique-id-generators-in-distributed-systems"),45,PRACTICE_NOTE+" Transaction IDs in payments rely on this.",0],
+  ["practice","Design a distributed job scheduler","https://blog.algomaster.io/p/design-a-distributed-job-scheduler",60,PRACTICE_NOTE,0],
+  ["code","Dynamic programming: part 2",TIH("algorithms/dynamic-programming"),120,"",0],
+  ["code","Recursion",TIH("algorithms/recursion"),60,"",0],
+  ["story","Story: influencing without authority","",45,"A time you got another team to change course.",4]
+ ]},
+ {phase:"Payments and fintech",t:"How payments work",goal:"Draw the payment flow from checkout to settlement, and explain how QR and wallet payments differ from cards.",items:[
+  ["read","How to learn payments",BBG("how-to-learn-payments"),10,"Start here for this phase.",2],
+  ["read","The payments ecosystem",BBG("the-payments-ecosystem"),10,"",2],
+  ["read","Payment system",BBG("payment-system"),15,"",2],
+  ["read","4 ways QR code payments work",BBG("4-ways-of-qr-code-payment"),10,"PayPay is QR-first, so know this one well.",2],
+  ["read","Digital wallets: banks vs blockchain",BBG("digital-wallet-in-traditional-banks-vs-wallet-in-blockchain"),10,"",2],
+  ["read","How ACH payments work",BBG("how-does-ach-payment-work"),10,"",0],
+  ["read","SWIFT messaging",BBG("swift-payment-messaging-system"),10,"",0],
+  ["read","Foreign exchange payments",BBG("foreign-exchange-payments"),10,"",0],
+  ["read","UPI in India",BBG("unified-payments-interface-upi-in-india"),10,"A national QR and real-time system, similar in spirit to PayPay.",2],
+  ["watch","Design UPI (video)",YT("QpLy0_c_RXk"),40,"",0],
+  ["practice","Design a payment system",YT("olfaBgJrUBI"),60,PRACTICE_NOTE,2],
+  ["story","Story: a correctness or compliance problem from banking","",45,"Your banking background is a strength here. Use real numbers.",2]
+ ]},
+ {phase:"Payments and fintech",t:"Correctness: never charge twice",goal:"Explain idempotency, ledgers and reconciliation well enough to defend them in an interview.",items:[
+  ["read","How to avoid double payment",BBG("how-to-avoid-double-payment"),10,"",2],
+  ["read","Where to apply idempotency",BBG("top-6-cases-to-apply-idempotency"),10,"",2],
+  ["read","Reconciliation in payments",BBG("reconciliation-in-payment"),10,"",2],
+  ["read","Shopify's principles for resilient payments",BBG("10-principles-for-building-resilient-payment-systems-by-shopify"),15,"",2],
+  ["notes","Write notes in your own words","",90,"Cover idempotency keys, exactly-once vs at-least-once delivery, the double-entry ledger, saga vs two-phase commit, and the outbox pattern. Save them in <code>notes/payments/</code>.",2],
+  ["read","Engineering blogs: Stripe, Uber, Airbnb on payments","https://github.com/kilimchoi/engineering-blogs",45,"Find 2 posts about payments or ledgers.",0],
+  ["practice","Design a digital wallet",YT("4ijjIUeq6hE"),60,PRACTICE_NOTE+" Cover top-up, peer-to-peer transfer and balance.",2],
+  ["practice","Design a ledger service","",60,"No reference answer. Use double-entry and your banking experience, then compare with the payment system video.",2],
+  ["story","Story: protecting data or money under pressure","",45,"",2]
+ ]},
+ {phase:"Payments and fintech",t:"High traffic and reliability",goal:"Keep a payment system correct and available during a traffic spike or a regional outage.",items:[
+  ["read","How to retry on failures",BBG("how-do-we-retry-on-failures"),10,"Backoff, jitter, and why retries need idempotency.",3],
+  ["read","Disaster recovery strategies",BBG("cloud-disaster-recovery-strategies"),10,"",3],
+  ["read","Deployment strategies",BBG("top-5-most-used-deployment-strategies"),10,"",0],
+  ["watch","Design a distributed lock service (video)",YT("v7x75aN9liM"),30,"",0],
+  ["practice","Design a ticket booking system",YT("lBAwJgoO3Ek"),60,PRACTICE_NOTE+" Similar to a flash sale: many people competing for limited stock.",3],
+  ["practice","Design QR merchant payments at campaign peak","",60,"No reference answer. Picture a cashback campaign with millions of users paying at once. Cover rate limiting, queueing, hot merchants and idempotency.",3],
+  ["practice","Design a fraud and risk check service","",60,"No reference answer. It has to run inside the payment request within about 100 ms.",0],
+  ["code","Timed mixed practice: 3 problems in 90 minutes",TIH("best-practice-questions"),90,"",0],
+  ["story","Story: a large migration or re-architecture","",45,"",4]
+ ]},
+ {phase:"ML, frontend and mocks",t:"ML and LLM system design, plus frontend",goal:"Design an ML-backed product, and cover frontend topics if the role needs them.",items:[
+  ["read","Research vs production ML",MLS("research-vs-production"),30,"",0],
+  ["read","How to design an ML system",MLS("design-a-machine-learning-system"),45,"",0],
+  ["read","ML system case studies",MLS("case-studies"),30,"",0],
+  ["read","ML system design exercises",MLS("exercises"),45,"",0],
+  ["read","Front End Interview Handbook: React and frontend system design","https://github.com/yangshun/front-end-interview-handbook",60,"Only the parts relevant to the roles you apply for.",0],
+  ["practice","Design a fraud detection ML system","",60,"No reference answer. Cover features, real-time scoring, labels arriving late, and feedback loops.",0],
+  ["practice","Design an LLM customer support assistant","",60,"No reference answer. Cover retrieval (RAG), evaluation, latency, cost and safe handoff to humans.",0],
+  ["story","Story: leading an AI initiative","",45,"",0]
+ ]},
+ {phase:"ML, frontend and mocks",t:"Mock interviews and polish",goal:"Rehearse under real conditions and close the gaps the mocks show you.",items:[
+  ["practice","Mock interviews: how to get them",TIH("mock-interviews"),20,"Book 2 system design mocks and 2 coding mocks.",4],
+  ["practice","System design mock #1","",60,"",4],
+  ["practice","System design mock #2","",60,"",4],
+  ["practice","Coding mock #1","",60,"",4],
+  ["practice","Coding mock #2","",60,"",4],
+  ["practice","Redo your 3 weakest designs from scratch","",135,"Use the timer. Don't look at your old answers first.",4],
+  ["read","Resume guide",TIH("resume"),30,"",4],
+  ["read","Questions to ask your interviewer",TIH("final-questions"),15,"",4],
+  ["read","Negotiation",TIH("negotiation"),30,"",4],
+  ["read","Understanding compensation",TIH("understanding-compensation"),20,"",4],
+  ["story","Read all your stories aloud once","",45,"Aim for 8 to 10 polished stories by now.",4]
+ ]}
+];
+var FAST=[
+ {phase:"Fast track",t:"Process and building blocks",goal:"The interview format, a 45-minute approach, and the core building blocks."},
+ {phase:"Fast track",t:"Payments in depth",goal:"Payment flows, idempotency, ledgers and reconciliation. Your strongest area to show off."},
+ {phase:"Fast track",t:"High traffic and classic problems",goal:"Reliability under load, plus the three problems asked most often."},
+ {phase:"Fast track",t:"Mocks, stories and coding",goal:"Rehearse, polish 8 to 10 stories, and cover the core coding topics."}
+];
+
+// Build items with stable ids
+var ALL={};
+WEEKS.forEach(function(w,wi){
+  w.items=w.items.map(function(r,ii){
+    var it={id:"w"+(wi+1)+"-"+(ii+1),k:r[0],t:r[1],u:r[2],m:r[3],n:r[4],f:r[5],w:wi+1};
+    ALL[it.id]=it; return it;
+  });
+});
+FAST.forEach(function(f,fi){
+  f.items=[];
+  WEEKS.forEach(function(w){w.items.forEach(function(it){if(it.f===fi+1)f.items.push(it)})});
+});
+
+// State
+var LS="sd-study-desk-v1";
+var state={done:{},track:"full",week:1};
+try{var raw=localStorage.getItem(LS);if(raw){var p=JSON.parse(raw);if(p&&typeof p==="object"){state.done=p.done||{};state.track=p.track==="fast"?"fast":"full";state.week=+p.week||1}}}catch(e){}
+
+var db=null,docRef=null,writing=false,pending=false,saveTimer=null;
+function persist(){
+  try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+  if(!docRef)return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(flush,600);
+}
+function flush(){
+  if(!docRef)return;
+  if(writing){pending=true;return}
+  writing=true;
+  docRef.set({done:state.done,track:state.track,week:state.week,updatedAt:new Date().toISOString()})
+    .then(function(){setSave("account","Progress is saved to your account")})
+    .catch(function(){setSave("local","Couldn't save to your account. Progress is kept in this browser.")})
+    .then(function(){writing=false;if(pending){pending=false;flush()}});
+}
+function setSave(s,txt){var el=document.getElementById("save");el.dataset.s=s;el.textContent=txt}
+
+function plan(){return state.track==="fast"?FAST:WEEKS}
+function countDone(items){var n=0;items.forEach(function(i){if(state.done[i.id])n++});return n}
+function fmtMin(m){if(m<60)return m+" min";var h=Math.floor(m/60),r=m%60;return h+" h"+(r?" "+r+" min":"")}
+
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+function renderRail(){
+  var rail=document.getElementById("rail");rail.textContent="";
+  var lastPhase=null;
+  plan().forEach(function(w,i){
+    if(w.phase!==lastPhase&&state.track==="full"){rail.appendChild(el("div","phase",w.phase));lastPhase=w.phase}
+    var b=el("button","wk");b.type="button";
+    var d=countDone(w.items),t=w.items.length;
+    if(d===t&&t>0)b.classList.add("full");
+    b.setAttribute("aria-current",String(i+1===state.week));
+    b.setAttribute("aria-label","Week "+(i+1)+": "+w.t+", "+d+" of "+t+" done");
+    b.appendChild(el("span","num","W"+(i+1)));
+    b.appendChild(el("span","nm",w.t));
+    b.appendChild(el("span","pct",d===t?"✓":d+"/"+t));
+    b.addEventListener("click",function(){state.week=i+1;persist();render();document.getElementById("week").scrollIntoView({block:"start",behavior:"smooth"})});
+    rail.appendChild(b);
+  });
+}
+
+function renderWeek(){
+  var P=plan(),w=P[state.week-1],main=document.getElementById("week");main.textContent="";
+  var d=countDone(w.items),left=0;w.items.forEach(function(i){if(!state.done[i.id])left+=i.m});
+  var head=el("div","wk-head");
+  head.appendChild(el("div","eyebrow","Week "+state.week+" of "+P.length+" · "+w.phase));
+  head.appendChild(el("h2",null,w.t));
+  head.appendChild(el("p","goal",w.goal));
+  var st=el("div","wk-stats");
+  var s1=el("span");s1.appendChild(el("b",null,d+"/"+w.items.length));s1.appendChild(document.createTextNode(" done"));
+  var s2=el("span");s2.appendChild(el("b",null,left?fmtMin(left):"0 min"));s2.appendChild(document.createTextNode(" left this week"));
+  st.appendChild(s1);st.appendChild(s2);head.appendChild(st);
+  main.appendChild(head);
+
+  var nextId=null;w.items.some(function(i){if(!state.done[i.id]){nextId=i.id;return true}return false});
+
+  GROUPS.forEach(function(g){
+    var its=w.items.filter(function(i){return g[1].indexOf(i.k)>-1});
+    if(!its.length)return;
+    var sec=el("section","group "+g[2]);
+    var h=el("h3");h.appendChild(el("span","dot"));h.appendChild(document.createTextNode(g[0]+" "));
+    h.appendChild(el("small",null,countDone(its)+" of "+its.length));
+    sec.appendChild(h);
+    its.forEach(function(it){sec.appendChild(renderItem(it,it.id===nextId))});
+    main.appendChild(sec);
+  });
+
+  var nav=el("div","nav");
+  var prev=el("button",null,"← Previous week");prev.type="button";prev.disabled=state.week===1;
+  var next=el("button",null,"Next week →");next.type="button";next.disabled=state.week===P.length;
+  prev.addEventListener("click",function(){state.week--;persist();render()});
+  next.addEventListener("click",function(){state.week++;persist();render()});
+  nav.appendChild(prev);nav.appendChild(next);main.appendChild(nav);
+}
+
+function renderItem(it,isNext){
+  var row=el("div","item "+KIND[it.k]+(state.done[it.id]?" done":"")+(isNext?" next":""));
+  var cb=el("input");cb.type="checkbox";cb.id="cb-"+it.id;cb.checked=!!state.done[it.id];
+  cb.addEventListener("change",function(){if(cb.checked)state.done[it.id]=1;else delete state.done[it.id];persist();render()});
+  row.appendChild(cb);
+  var body=el("div");body.style.minWidth="0";
+  var lab=el("label","t",it.t);lab.htmlFor=cb.id;
+  if(isNext)lab.appendChild(el("span","pill","Next up"));
+  body.appendChild(lab);
+  var meta=el("div","meta");
+  var kindLabel={read:"Read",watch:"Watch",notes:"Write",practice:"Practice",code:"Code",story:"Write"}[it.k];
+  meta.appendChild(el("span",null,kindLabel+" · "+source(it.u)));
+  meta.appendChild(el("span","min","~"+fmtMin(it.m)));
+  if(state.track==="fast")meta.appendChild(el("span",null,"from week "+it.w));
+  body.appendChild(meta);
+  if(it.n){var n=el("div","note");n.innerHTML=it.n;body.appendChild(n)} // notes are authored in this file only
+  row.appendChild(body);
+  if(it.u){
+    var a=el("a","open",it.k==="practice"&&it.u.indexOf("techinterviewhandbook")<0?"Reference ↗":"Open ↗");
+    a.href=it.u;a.target="_blank";a.rel="noopener";
+    a.setAttribute("aria-label","Open "+it.t+" in a new tab");
+    row.appendChild(a);
+  } else row.appendChild(el("span","nolink",it.k==="story"?"behavioral/":it.k==="notes"?"notes/":"designs/"));
+  return row;
+}
+
+function renderOverall(){
+  var all=[];plan().forEach(function(w){all=all.concat(w.items)});
+  var d=countDone(all);
+  document.getElementById("ov-n").textContent=d;
+  document.getElementById("ov-t").textContent=all.length;
+  document.getElementById("ov-bar").style.width=(all.length?d/all.length*100:0)+"%";
+  document.getElementById("trk-full").setAttribute("aria-pressed",String(state.track==="full"));
+  document.getElementById("trk-fast").setAttribute("aria-pressed",String(state.track==="fast"));
+}
+function render(){
+  if(state.week<1||state.week>plan().length)state.week=1;
+  renderOverall();renderRail();renderWeek();
+}
+document.getElementById("trk-full").addEventListener("click",function(){if(state.track!=="full"){state.track="full";state.week=1;persist();render()}});
+document.getElementById("trk-fast").addEventListener("click",function(){if(state.track!=="fast"){state.track="fast";state.week=1;persist();render()}});
+render();
+
+// Account sync
+(function(){
+  if(!window.claude||!window.claude.use)return;
+  Promise.all([window.claude.use("db"),window.claude.use("user")]).then(function(r){
+    db=r[0];var user=r[1];if(!db||!user)return;
+    return user.id().then(function(uid){
+      if(!uid)return;
+      docRef=db.doc("data/users/"+uid+"/progress");
+      var t=setTimeout(function(){setSave("local","Can't reach your account yet. Progress is kept in this browser.")},10000);
+      return docRef.get().then(function(snap){
+        clearTimeout(t);
+        if(snap.exists){
+          var dd=snap.data()||{};
+          var merged=Object.assign({},state.done,dd.done||{});
+          state.done=merged;
+          if(dd.track==="fast"||dd.track==="full")state.track=dd.track;
+          if(+dd.week)state.week=+dd.week;
+          try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}
+          render();
+          setSave("account","Progress is saved to your account");
+        } else if(Object.keys(state.done).length){
+          flush();
+        } else setSave("account","Progress is saved to your account");
+      }).catch(function(){clearTimeout(t);docRef=null});
+    });
+  }).catch(function(){});
+})();
+
+// Export / import
+var dl=null;
+if(window.claude&&window.claude.use){window.claude.use("downloads").then(function(d){dl=d}).catch(function(){})}
+function ioMsg(s,txt){var m=document.getElementById("io-msg");m.dataset.s=s;m.textContent=txt}
+document.getElementById("io-export").addEventListener("click",function(){
+  var n=Object.keys(state.done).length;
+  var payload=JSON.stringify({app:"system-design-study-desk",version:1,exportedAt:new Date().toISOString(),track:state.track,week:state.week,done:state.done},null,2);
+  var name="study-desk-progress-"+new Date().toISOString().slice(0,10)+".json";
+  if(dl){
+    dl.save({filename:name,data:new Blob([payload],{type:"application/json"})})
+      .then(function(){ioMsg("ok","Exported "+n+" completed tasks to "+name)})
+      .catch(function(e){var c=e&&e.code;ioMsg(c==="declined"?"":"err",c==="declined"?"Export cancelled.":c==="rate_limited"?"A save prompt is already open. Finish that one first.":"Couldn't export here. Open the page in a browser and try again.")});
+    return;
+  }
+  try{
+    var url=URL.createObjectURL(new Blob([payload],{type:"application/json"}));
+    var a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url)},2000);
+    ioMsg("ok","Exported "+n+" completed tasks to "+name);
+  }catch(e){ioMsg("err","Couldn't export from this view.")}
+});
+document.getElementById("io-import").addEventListener("click",function(){document.getElementById("io-file").click()});
+document.getElementById("io-file").addEventListener("change",function(){
+  var f=this.files&&this.files[0];this.value="";if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var p=JSON.parse(r.result);
+      if(!p||p.app!=="system-design-study-desk"||typeof p.done!=="object"||!p.done)throw 0;
+      var added=0;
+      Object.keys(p.done).forEach(function(id){if(ALL[id]&&!state.done[id]){state.done[id]=1;added++}});
+      if(p.track==="fast"||p.track==="full")state.track=p.track;
+      if(+p.week)state.week=+p.week;
+      persist();render();
+      ioMsg("ok","Imported. "+added+" more tasks marked done; nothing was unticked.");
+    }catch(e){ioMsg("err","That file isn't a Study Desk progress export. Choose a file named study-desk-progress-….json.")}
+  };
+  r.onerror=function(){ioMsg("err","Couldn't read that file. Try choosing it again.")};
+  r.readAsText(f);
+});
+
+// Practice timer
+var PH=[
+ ["Requirements",5,"Ask questions. Agree on functional and non-functional requirements, and what is out of scope."],
+ ["Estimates",5,"Users, requests per second at peak, storage per year. Round the numbers."],
+ ["API",5,"Write the 3 to 5 main endpoints and their inputs and outputs."],
+ ["High-level design",10,"Draw the boxes: clients, load balancer, services, databases, caches, queues."],
+ ["Deep dives",15,"Pick 2 or 3 bottlenecks. Give options, trade-offs and your decision."],
+ ["Wrap-up",5,"Failure modes, monitoring, and what you would improve with more time."]
+];
+var TOTAL=45*60,elapsed=0,running=false,startAt=0,tick=null;
+var tl=document.getElementById("tm-tl"),lb=document.getElementById("tm-lb");
+PH.forEach(function(p){
+  var s=el("span");s.style.flex=String(p[1]);s.appendChild(el("i"));tl.appendChild(s);
+  var l=el("span",null,p[1]+"m");l.style.flex=String(p[1]);l.title=p[0];lb.appendChild(l);
+});
+function now(){return running?elapsed+(Date.now()-startAt)/1000:elapsed}
+function drawTimer(){
+  var e=Math.min(now(),TOTAL),rem=Math.max(0,Math.ceil(TOTAL-e));
+  document.getElementById("tm-clock").textContent=String(Math.floor(rem/60)).padStart(2,"0")+":"+String(rem%60).padStart(2,"0");
+  var acc=0,cur=-1;
+  PH.forEach(function(p,i){
+    var len=p[1]*60,f=Math.max(0,Math.min(1,(e-acc)/len));
+    tl.children[i].firstChild.style.width=(f*100)+"%";
+    if(cur<0&&e<acc+len)cur=i;acc+=len;
+  });
+  if(e>=TOTAL){document.getElementById("tm-phase").textContent="Time's up";document.getElementById("tm-hint").textContent="Open the reference answer and write down what you missed.";stopTick();running=false;elapsed=TOTAL;document.getElementById("tm-go").textContent="Start";return}
+  if(e===0&&!running){document.getElementById("tm-phase").textContent="Ready";document.getElementById("tm-hint").textContent="Press Start when you have the problem in front of you.";return}
+  var pc=PH[cur];var phaseStart=0;for(var j=0;j<cur;j++)phaseStart+=PH[j][1]*60;
+  var pr=Math.ceil(phaseStart+pc[1]*60-e);
+  document.getElementById("tm-phase").textContent=pc[0]+" · "+Math.floor(pr/60)+":"+String(pr%60).padStart(2,"0")+" left";
+  document.getElementById("tm-hint").textContent=pc[2];
+}
+function stopTick(){if(tick){clearInterval(tick);tick=null}}
+document.getElementById("tm-go").addEventListener("click",function(){
+  if(running){elapsed=now();running=false;stopTick();this.textContent="Resume"}
+  else{if(elapsed>=TOTAL)elapsed=0;startAt=Date.now();running=true;tick=setInterval(drawTimer,500);this.textContent="Pause"}
+  drawTimer();
+});
+document.getElementById("tm-reset").addEventListener("click",function(){running=false;stopTick();elapsed=0;document.getElementById("tm-go").textContent="Start";drawTimer()});
+drawTimer();
+})();
+</script>

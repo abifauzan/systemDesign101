@@ -1,0 +1,3 @@
+# Reference repos are downloaded by scripts/setup.sh, not committed
+resources/
+.DS_Store
