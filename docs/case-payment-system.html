@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Case study: design a payment system · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="case-payment-system">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link active" href="case-payment-system.html" data-slug="case-payment-system" aria-current="page"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 18 · Case studies · about 40 min</div>
+  <h1>Case study: design a payment system</h1>
+  <p class="lede">A full interview walkthrough: a payment platform that accepts card and wallet payments for merchants through external PSPs.</p>
+  
+
+<p>This is the most common fintech design question. Read it once, then practise it out loud with a 45-minute timer, using the structure from chapter 01. Every section below maps to one stage of the interview.</p>
+
+<div class="callout key"><b>The prompt</b><p>"Design a payment system for an e-commerce marketplace. Buyers pay with cards or wallets; we use external payment service providers (PSPs) to process cards. Sellers receive their money later."</p></div>
+
+<h2 id="1-requirements">1. Requirements</h2>
+<div class="grid2">
+  <div class="box"><h4>Functional</h4><ul>
+    <li>Buyer pays for an order (card via PSP, or internal wallet).</li>
+    <li>One checkout can include items from several sellers.</li>
+    <li>Refunds, full or partial.</li>
+    <li>Sellers are paid out on a schedule, net of fees.</li>
+    <li>Buyers and sellers see payment status and history.</li>
+  </ul></div>
+  <div class="box"><h4>Non-functional</h4><ul>
+    <li>No double charges, no lost payments: correctness first.</li>
+    <li>Full audit trail; ledger always balanced.</li>
+    <li>99.95% availability for checkout.</li>
+    <li>p99 under 2 s for card payments (PSP dominated).</li>
+    <li>PCI DSS: our systems never see raw card numbers.</li>
+  </ul></div>
+</div>
+<p><b>Out of scope</b>: fraud models in depth, KYC for sellers, tax. Mention them as extensions.</p>
+
+<h2 id="2-estimates">2. Estimates</h2>
+<ul>
+  <li>10M orders a day → about 120 payments/s average, <b>~1,200/s at peak</b> (sales events).</li>
+  <li>Each payment writes about 5 rows (payment, payment orders, ledger postings, outbox) → ~6,000 row writes/s at peak: fine for a sharded or well-tuned relational setup.</li>
+  <li>Storage: ~2 KB per payment with ledger → 20 GB/day, ~7 TB/year before replication. Partition by month, archive after 2 years, keep for 7–10 years.</li>
+  <li>The bottleneck isn't our throughput: it's PSP latency (hundreds of ms to seconds) and PSP rate limits.</li>
+</ul>
+
+<h2 id="3-api-and-data-model">3. API and data model</h2>
+<pre class="plain">POST /v1/checkouts/{checkoutId}/payments
+  Idempotency-Key: &lt;uuidv7&gt;
+  { paymentMethod: { type: "card", token: "tok_…" } | { type: "wallet" },
+    amount: { value: "12800", currency: "JPY" } }
+  → 201 { paymentId, status: "SUCCEEDED" | "PROCESSING" | "FAILED", nextAction? }
+
+GET  /v1/payments/{paymentId}
+POST /v1/payments/{paymentId}/refunds   Idempotency-Key  { amount }
+POST /v1/psp/webhooks/{psp}             (signed by PSP)</pre>
+<pre class="plain">payments        (id, checkout_id, buyer_id, amount, currency, method, status, psp, psp_reference,
+                 idempotency_key UNIQUE, version, created_at, updated_at)
+payment_orders  (id, payment_id, seller_id, amount, fee, status)     -- one per seller
+refunds         (id, payment_id, amount, status, idempotency_key UNIQUE)
+ledger: accounts / journal_entries / postings                        -- chapter 13
+outbox          (id, aggregate_id, type, payload, created_at, published_at)</pre>
+
+<h2 id="4-high-level-design">4. High-level design</h2>
+<div class="flow">
+  <span class="n ext">Buyer app</span><span class="a">card → PSP SDK</span>
+  <span class="n ext">PSP hosted fields<small>returns token</small></span>
+</div>
+<div class="flow">
+  <span class="n ext">Buyer app</span><span class="a">token + idem key</span>
+  <span class="n">API gateway</span><span class="a"></span>
+  <span class="n">Payment service<small>state machine</small></span><span class="a"></span>
+  <span class="n">Risk service</span>
+  <span class="n">PSP adapter<small>per PSP</small></span><span class="a"></span>
+  <span class="n ext">PSP</span>
+</div>
+<div class="flow">
+  <span class="n">Payment service</span><span class="a">same DB txn</span>
+  <span class="n db">Ledger + outbox</span><span class="a">relay</span>
+  <span class="n">Kafka</span><span class="a"></span>
+  <span class="n">Notifications · Order service · Settlement · Analytics</span>
+</div>
+<ol class="seq">
+  <li><span class="who">App → PSP</span><span>Card details go straight to the PSP's SDK, which returns a token. Our systems stay out of PCI scope.</span></li>
+  <li><span class="who">App → Payment svc</span><span>Create payment with the token and an idempotency key. Payment row created in state PROCESSING.</span></li>
+  <li><span class="who">Payment → Risk</span><span>Synchronous risk check (≤100 ms): approve, step-up (3-D Secure) or decline.</span></li>
+  <li><span class="who">Payment → PSP adapter</span><span>Authorise and capture with our payment id as the PSP idempotency reference.</span></li>
+  <li><span class="who">Payment svc</span><span>On success, one DB transaction: payment → SUCCEEDED, ledger entry (debit PSP receivable, credit each seller's payable and fee revenue), outbox event.</span></li>
+  <li><span class="who">Relay → Kafka</span><span>Publishes <code>payment.succeeded</code>; the order service marks the order paid; notifications go out.</span></li>
+  <li><span class="who">Nightly</span><span>Reconciliation against PSP reports; settlement service pays sellers on schedule.</span></li>
+</ol>
+
+<h3 id="ledger-entries-for-this-flow">Ledger entries for this flow</h3>
+<div class="tbl"><table>
+<tr><th>Event</th><th>Debit</th><th>Credit</th></tr>
+<tr><td>Card payment ¥12,800 captured (two sellers, 3% fee)</td><td>PSP receivable 12,800</td><td>Seller A payable 8,730 · Seller B payable 3,686 · Fee revenue 384</td></tr>
+<tr><td>PSP settles to our bank, minus its fee ¥320</td><td>Cash at bank 12,480 · PSP fee expense 320</td><td>PSP receivable 12,800</td></tr>
+<tr><td>Payout to Seller A</td><td>Seller A payable 8,730</td><td>Payouts in flight 8,730</td></tr>
+</table></div>
+
+<h2 id="5-deep-dives">5. Deep dives</h2>
+<h3 id="deep-dive-1-never-charge-twice">Deep dive 1: never charge twice</h3>
+<ul>
+  <li>Client idempotency key with unique constraint per buyer (chapter 14). Double taps and retries return the stored result.</li>
+  <li>The PSP call uses our <b>payment id</b> as its idempotency key/merchant reference, so even if our service retries after a crash, the PSP doesn't charge again.</li>
+  <li>Payment state machine with conditional updates: <code>UPDATE … SET status='SUCCEEDED' WHERE id=$1 AND status='PROCESSING'</code>. A duplicate PSP webhook finds the payment already SUCCEEDED and does nothing.</li>
+  <li>Ledger entry keyed by <code>payment_id + 'capture'</code>, unique: impossible to post twice.</li>
+</ul>
+
+<h3 id="deep-dive-2-the-psp-times-out">Deep dive 2: the PSP times out</h3>
+<ol>
+  <li>Payment goes to <b>UNKNOWN</b>; the buyer sees "Processing".</li>
+  <li>A recovery worker queries the PSP's status API with our reference, with backoff, for a few minutes.</li>
+  <li>The PSP's webhook may also arrive with the final status; whichever comes first wins through the state machine.</li>
+  <li>If still unknown at end of day, reconciliation against the PSP report decides. An authorised-but-unknown payment that we've already told the buyer failed is <b>voided or refunded</b>.</li>
+</ol>
+
+<h3 id="deep-dive-3-multiple-psps-and-routing">Deep dive 3: multiple PSPs and routing</h3>
+<ul>
+  <li>An adapter per PSP behind one internal interface (<code>authorize</code>, <code>capture</code>, <code>refund</code>, <code>status</code>).</li>
+  <li>A <b>router</b> picks a PSP by card network, country, cost and current health. A circuit breaker per PSP (chapter 10) moves traffic away from a failing one.</li>
+  <li>Retrying a failed authorisation on a second PSP is only safe if the first definitely failed (a decline or connection refused), never after a timeout: the first might have succeeded.</li>
+</ul>
+
+<h3 id="deep-dive-4-scaling-and-hot-spots">Deep dive 4: scaling and hot spots</h3>
+<ul>
+  <li>Payment service is stateless; scale horizontally.</li>
+  <li>Database: shard payments by <code>buyer_id</code> or <code>payment_id</code>; the ledger by account id. Seller payable accounts for very large sellers are split into sub-accounts.</li>
+  <li>The PSP receivable and fee revenue accounts are hot system accounts: aggregate their balances asynchronously (chapter 13).</li>
+  <li>Each PSP has rate limits: put a token bucket per PSP in front of the adapter and queue excess during spikes.</li>
+</ul>
+
+<h2 id="6-failure-modes-and-operations">6. Failure modes and operations</h2>
+<div class="tbl"><table>
+<tr><th>Failure</th><th>Effect</th><th>Handling</th></tr>
+<tr><td>PSP down</td><td>Card payments fail</td><td>Circuit breaker, route to backup PSP, wallet payments unaffected</td></tr>
+<tr><td>Kafka down</td><td>Events delayed</td><td>Outbox keeps them; payments still complete</td></tr>
+<tr><td>Payment DB primary fails</td><td>Writes pause</td><td>Failover to sync replica (RPO 0, RTO ~1 min); clients retry with same keys</td></tr>
+<tr><td>Duplicate webhooks</td><td>None</td><td>State machine and event-id dedup</td></tr>
+<tr><td>Bug posts wrong fees</td><td>Ledger wrong</td><td>Reversal entries; reconciliation and nightly balance checks catch it</td></tr>
+</table></div>
+<p><b>Monitoring</b>: payment success rate by PSP, method and card network; p99 latency; UNKNOWN count and age; outbox lag; reconciliation breaks; ledger imbalance (must be zero).</p>
+
+<h2 id="what-the-interviewer-may-ask-next">What the interviewer may ask next</h2>
+<details class="q"><summary>How would you support "buy now, pay later" or instalments?</summary><div>Add a new payment method adapter. Instalments create a receivable from the buyer to the lender and a schedule of future collections; the seller is paid in full at capture, and the lender takes the credit risk.</div></details>
+<details class="q"><summary>How do you handle a chargeback months later?</summary><div>The PSP notifies us with the original reference. We create a dispute record linked to the payment, move the payment to DISPUTED, post a ledger entry moving money from the seller's payable (or a reserve) to a dispute account, and let the seller submit evidence. If we lose, it's final; if we win, reverse the entry.</div></details>
+<details class="q"><summary>Why do you capture immediately instead of later?</summary><div>For digital goods and simple marketplaces, immediate capture is simpler. For physical goods shipped later, authorise at checkout and capture on shipment; uncaptured authorisations expire, so a job must capture or void before expiry.</div></details>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>Without looking, list the four layers of protection against double charging in this design.</summary><div>Client idempotency key with unique constraint; our payment id as the PSP's idempotency reference; conditional state-machine updates; unique key on the ledger entry.</div></details>
+<details class="q"><summary>When is it unsafe to retry a failed card payment on a different PSP?</summary><div>When the first attempt timed out or the outcome is unknown, because the first PSP may have charged the card. Only fail over after a definite failure.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="case-payment-system">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="risk-security.html"><small>Previous</small>Fraud, compliance and security</a>
+    <a class="pager-next" href="case-digital-wallet.html"><small>Next</small>Case study: design a digital wallet</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#1-requirements">1. Requirements</a><a class="toc-l2" href="#2-estimates">2. Estimates</a><a class="toc-l2" href="#3-api-and-data-model">3. API and data model</a><a class="toc-l2" href="#4-high-level-design">4. High-level design</a><a class="toc-l3" href="#ledger-entries-for-this-flow">Ledger entries for this flow</a><a class="toc-l2" href="#5-deep-dives">5. Deep dives</a><a class="toc-l3" href="#deep-dive-1-never-charge-twice">Deep dive 1: never charge twice</a><a class="toc-l3" href="#deep-dive-2-the-psp-times-out">Deep dive 2: the PSP times out</a><a class="toc-l3" href="#deep-dive-3-multiple-psps-and-routing">Deep dive 3: multiple PSPs and routing</a><a class="toc-l3" href="#deep-dive-4-scaling-and-hot-spots">Deep dive 4: scaling and hot spots</a><a class="toc-l2" href="#6-failure-modes-and-operations">6. Failure modes and operations</a><a class="toc-l2" href="#what-the-interviewer-may-ask-next">What the interviewer may ask next</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

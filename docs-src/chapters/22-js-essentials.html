@@ -1,0 +1,124 @@
+<!-- {"title":"JavaScript for coding interviews","part":"Coding in JavaScript","summary":"The JavaScript features, traps and complexity facts you need in a coding round, plus a step-by-step method for solving any problem.","minutes":30} -->
+
+<p>JavaScript is a good interview language: concise, with Maps, Sets and array methods built in. It also has traps that cost candidates time, like the default sort and the lack of a heap. This chapter is your toolkit for the coding chapters that follow.</p>
+
+<h2>How to solve a problem in the interview</h2>
+<ol>
+  <li><b>Understand</b>: restate the problem, ask about input size, empty input, duplicates, negative numbers, sorted or not.</li>
+  <li><b>Examples</b>: write 2–3 small examples, including an edge case, and the expected output.</li>
+  <li><b>Brute force first</b>: say the simple solution and its complexity out loud, even if you won't code it.</li>
+  <li><b>Optimise</b>: look for a pattern (hash map, two pointers, sliding window, heap, binary search, BFS/DFS, DP). Say the new complexity.</li>
+  <li><b>Code</b>: clean names, small helper functions. Talk while you write.</li>
+  <li><b>Test</b>: walk through your examples by hand, then edge cases. Fix bugs calmly.</li>
+  <li><b>Analyse</b>: final time and space complexity.</li>
+</ol>
+<div class="callout tip"><b>Interview tip</b><p>Interviewers value the process as much as the result. A correct O(n log n) solution explained clearly beats an O(n) solution you couldn't explain or finish.</p></div>
+
+<h2>Big-O you should know cold</h2>
+<div class="tbl"><table>
+<tr><th>Operation</th><th>Cost</th></tr>
+<tr><td>Array index read/write, <code>push</code>, <code>pop</code></td><td>O(1)</td></tr>
+<tr><td><code>shift</code>, <code>unshift</code>, <code>splice</code> in the middle</td><td>O(n): every element moves</td></tr>
+<tr><td><code>includes</code>, <code>indexOf</code>, <code>find</code></td><td>O(n)</td></tr>
+<tr><td><code>slice</code>, spread <code>[...a]</code>, <code>concat</code></td><td>O(n): copies</td></tr>
+<tr><td><code>sort</code></td><td>O(n log n)</td></tr>
+<tr><td><code>Map</code>/<code>Set</code> get, set, has, delete</td><td>O(1) average</td></tr>
+<tr><td>String concatenation in a loop</td><td>Can be O(n²); build an array and <code>join</code></td></tr>
+<tr><td>Recursion depth</td><td>Engines allow about 10,000 frames: use an explicit stack for deep inputs</td></tr>
+</table></div>
+<p>Rules of thumb for input size n: n ≤ 20 → exponential is OK; n ≤ 1,000 → O(n²) is OK; n ≤ 10<sup>5</sup>–10<sup>6</sup> → you need O(n log n) or O(n).</p>
+
+<h2>Traps that cost interviews</h2>
+<pre><code class="js" data-run>// 1. Default sort compares as STRINGS
+console.log([10, 9, 1, 100].sort());               // [1, 10, 100, 9]
+console.log([10, 9, 1, 100].sort((a, b) => a - b)); // [1, 9, 10, 100]
+
+// 2. Integer division: use Math.floor (or Math.trunc for negatives toward zero)
+console.log(7 / 2, Math.floor(7 / 2), Math.trunc(-7 / 2), (7 / 2) | 0);
+
+// 3. % keeps the sign of the left side
+console.log(-7 % 3, ((-7 % 3) + 3) % 3);           // -1, then a true modulo 2
+
+// 4. Objects as maps turn keys into strings; Map keeps types
+const o = {}; o[1] = "a"; o["1"] = "b";
+const m = new Map([[1, "a"], ["1", "b"]]);
+console.log(Object.keys(o), m.size);
+
+// 5. Arrays of arrays: fill() shares one inner array!
+const bad = new Array(2).fill([]); bad[0].push("x");
+const good = Array.from({ length: 2 }, () => []); good[0].push("x");
+console.log(JSON.stringify(bad), JSON.stringify(good));
+
+// 6. Comparing arrays compares references
+console.log([1, 2] === [1, 2], JSON.stringify([1, 2]) === JSON.stringify([1, 2]));
+
+// 7. Bitwise operators work on 32-bit integers
+console.log(2 ** 31 | 0, 2 ** 32 >>> 0);
+
+// 8. Number precision: use BigInt above 2^53
+console.log(2 ** 53 + 1, 2n ** 53n + 1n);</code></pre>
+
+<h2>The data structures you'll reach for</h2>
+<pre><code class="js" data-run>// Hash map with default value: counting
+const counts = new Map();
+for (const ccy of ["JPY", "USD", "JPY", "IDR", "JPY"]) counts.set(ccy, (counts.get(ccy) ?? 0) + 1);
+console.log([...counts]);                         // [["JPY",3],["USD",1],["IDR",1]]
+
+// Group by
+const txns = [{ user: "a", amt: 5 }, { user: "b", amt: 7 }, { user: "a", amt: 2 }];
+const byUser = new Map();
+for (const t of txns) { if (!byUser.has(t.user)) byUser.set(t.user, []); byUser.get(t.user).push(t.amt); }
+console.log(Object.fromEntries(byUser));
+
+// Set for membership and dedup
+console.log([...new Set([3, 1, 3, 2, 1])]);
+
+// Stack: push / pop.  Queue: use a head index, because shift() is O(n)
+class Queue {
+  constructor() { this.items = []; this.head = 0; }
+  push(x) { this.items.push(x); }
+  shift() { const x = this.items[this.head++]; if (this.head > 1024 &amp;&amp; this.head * 2 > this.items.length) { this.items = this.items.slice(this.head); this.head = 0; } return x; }
+  get size() { return this.items.length - this.head; }
+}
+const q = new Queue(); q.push(1); q.push(2); q.push(3);
+console.log(q.shift(), q.shift(), "size", q.size);
+
+// 2D grid
+const rows = 3, cols = 4;
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const neighbours = (r, c) => DIRS.map(([dr, dc]) => [r + dr, c + dc]).filter(([y, x]) => y >= 0 &amp;&amp; y &lt; rows &amp;&amp; x >= 0 &amp;&amp; x &lt; cols);
+console.log("neighbours of (0,0):", JSON.stringify(neighbours(0, 0)));
+
+// Sorting by several keys
+const people = [{ n: "Budi", age: 30 }, { n: "Aiko", age: 30 }, { n: "Chen", age: 25 }];
+people.sort((a, b) => a.age - b.age || a.n.localeCompare(b.n));
+console.log(people.map((p) => p.n).join(", "));</code></pre>
+<p>JavaScript has no built-in heap (priority queue). Chapter 24 gives you one to memorise; it takes about 25 lines.</p>
+
+<h2>The event loop (a favourite interview question)</h2>
+<p>JavaScript runs one piece of code at a time. When the call stack is empty, it runs all <b>microtasks</b> (promise callbacks, <code>queueMicrotask</code>), then one <b>macrotask</b> (timers, I/O), then microtasks again, and so on.</p>
+<pre><code class="js" data-run>const order = [];
+order.push("1 sync");
+setTimeout(() => order.push("5 timeout (macrotask)"), 0);
+Promise.resolve().then(() => order.push("3 promise (microtask)"));
+queueMicrotask(() => order.push("4 queueMicrotask (microtask)"));
+(async () => { order.push("2 async fn body runs synchronously until await"); await null; order.push("4b after await (microtask)"); })();
+await new Promise((r) => setTimeout(r, 5));
+console.log(order.join("\n"));</code></pre>
+
+<h2>Writing quick tests during the interview</h2>
+<pre><code class="js" data-run>function check(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : `: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`}`);
+}
+const reverseWords = (s) => s.trim().split(/\s+/).reverse().join(" ");
+check("basic", reverseWords("pay the bill"), "bill the pay");
+check("extra spaces", reverseWords("  a   b "), "b a");
+check("single", reverseWords("x"), "x");</code></pre>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>What does [5, 25, 100, 1].sort() return and why?</summary><div>[1, 100, 25, 5]. Without a comparator, sort converts elements to strings and compares them lexicographically. Use sort((a, b) => a - b).</div></details>
+<details class="q"><summary>Why is using array.shift() inside a BFS loop a problem?</summary><div>shift is O(n) because every remaining element moves, so a BFS over n nodes becomes O(n²). Use a head index into the array instead.</div></details>
+<details class="q"><summary>In what order do a setTimeout(0) callback and a Promise.then callback run?</summary><div>The promise callback (a microtask) runs first, after the current synchronous code finishes. The timeout (a macrotask) runs after all pending microtasks.</div></details>
+</section>

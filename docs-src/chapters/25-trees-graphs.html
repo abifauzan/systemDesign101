@@ -1,0 +1,240 @@
+<!-- {"title":"Trees and graphs","part":"Coding in JavaScript","summary":"Tree traversals, BFS and DFS, union-find for fraud rings, topological sort for batch jobs, Dijkstra for cheapest routes and Bellman-Ford for currency arbitrage.","minutes":50} -->
+
+<h2>Trees</h2>
+<p>A binary tree node has a value and up to two children. Almost every tree problem is solved by a <b>depth-first search</b> (recursion) or a <b>breadth-first search</b> (queue, level by level).</p>
+<pre><code class="js" data-run>class TreeNode { constructor(val, left = null, right = null) { Object.assign(this, { val, left, right }); } }
+// Build from level-order array (null = missing), like LeetCode's format
+function build(arr) {
+  if (!arr.length || arr[0] === null) return null;
+  const root = new TreeNode(arr[0]), q = [root]; let i = 1, h = 0;
+  while (i &lt; arr.length) {
+    const node = q[h++];
+    if (arr[i] !== null &amp;&amp; arr[i] !== undefined) q.push((node.left = new TreeNode(arr[i])));
+    i++;
+    if (arr[i] !== null &amp;&amp; arr[i] !== undefined) q.push((node.right = new TreeNode(arr[i])));
+    i++;
+  }
+  return root;
+}
+const root = build([8, 4, 12, 2, 6, 10, 14, null, 3]);
+
+// DFS orders
+const pre = [], inorder = [], post = [];
+(function dfs(n) { if (!n) return; pre.push(n.val); dfs(n.left); inorder.push(n.val); dfs(n.right); post.push(n.val); })(root);
+console.log("preorder ", pre.join(" "));
+console.log("inorder  ", inorder.join(" "), " ← sorted, because this is a BST");
+console.log("postorder", post.join(" "));
+
+// BFS: level order
+function levels(root) {
+  const out = []; let level = root ? [root] : [];
+  while (level.length) {
+    out.push(level.map((n) => n.val));
+    level = level.flatMap((n) => [n.left, n.right].filter(Boolean));
+  }
+  return out;
+}
+console.log("levels   ", JSON.stringify(levels(root)));
+
+// Classic one-liners
+const maxDepth = (n) => (n ? 1 + Math.max(maxDepth(n.left), maxDepth(n.right)) : 0);
+function isValidBST(n, lo = -Infinity, hi = Infinity) {
+  if (!n) return true;
+  if (n.val &lt;= lo || n.val >= hi) return false;
+  return isValidBST(n.left, lo, n.val) &amp;&amp; isValidBST(n.right, n.val, hi);
+}
+function lcaBST(n, a, b) {                  // lowest common ancestor in a BST
+  while (n) { if (a &lt; n.val &amp;&amp; b &lt; n.val) n = n.left; else if (a > n.val &amp;&amp; b > n.val) n = n.right; else return n.val; }
+}
+function hasPathSum(n, target) {
+  if (!n) return false;
+  if (!n.left &amp;&amp; !n.right) return n.val === target;
+  return hasPathSum(n.left, target - n.val) || hasPathSum(n.right, target - n.val);
+}
+console.log("depth", maxDepth(root), "| valid BST", isValidBST(root), "| LCA(3,6)", lcaBST(root, 3, 6), "| path sum 17?", hasPathSum(root, 17));</code></pre>
+<div class="callout tip"><b>Interview tip</b><p>For most tree problems, ask: "what does each node need from its children, and what does it return to its parent?" Write that as a recursive function and the solution usually follows.</p></div>
+
+<h2>Graphs: representation and traversal</h2>
+<p>Represent a graph as an <b>adjacency list</b>: a Map from each node to its neighbours. Use BFS for shortest paths in unweighted graphs, DFS for "can I reach", components and cycle detection.</p>
+<pre><code class="js" data-run>// Accounts that sent money to each other. Fewest hops from a flagged account to another account?
+const edges = [["a", "b"], ["b", "c"], ["c", "d"], ["a", "e"], ["e", "d"], ["f", "g"]];
+const graph = new Map();
+for (const [u, v] of edges) {
+  if (!graph.has(u)) graph.set(u, []); if (!graph.has(v)) graph.set(v, []);
+  graph.get(u).push(v); graph.get(v).push(u);       // undirected
+}
+
+function shortestPath(graph, start, goal) {
+  const prev = new Map([[start, null]]);
+  const queue = [start]; let head = 0;
+  while (head &lt; queue.length) {
+    const node = queue[head++];
+    if (node === goal) break;
+    for (const next of graph.get(node) || []) if (!prev.has(next)) { prev.set(next, node); queue.push(next); }
+  }
+  if (!prev.has(goal)) return null;
+  const path = []; for (let n = goal; n !== null; n = prev.get(n)) path.push(n);
+  return path.reverse();
+}
+console.log("a → d:", shortestPath(graph, "a", "d")?.join(" → "));
+console.log("a → g:", shortestPath(graph, "a", "g"));
+
+// Grid BFS/DFS: count islands (connected 1s)
+function numIslands(grid) {
+  const g = grid.map((r) => [...r]); let count = 0;
+  const sink = (r, c) => {
+    const stack = [[r, c]];
+    while (stack.length) {
+      const [y, x] = stack.pop();
+      if (y &lt; 0 || x &lt; 0 || y >= g.length || x >= g[0].length || g[y][x] !== "1") continue;
+      g[y][x] = "0";
+      stack.push([y + 1, x], [y - 1, x], [y, x + 1], [y, x - 1]);
+    }
+  };
+  for (let r = 0; r &lt; g.length; r++) for (let c = 0; c &lt; g[0].length; c++) if (g[r][c] === "1") { count++; sink(r, c); }
+  return count;
+}
+console.log("islands:", numIslands(["11000", "11000", "00100", "00011"]));</code></pre>
+
+<h2>Union-find: grouping linked accounts</h2>
+<p>Fraud teams look for <b>rings</b>: accounts that share a device, phone number or bank account. Union-find (disjoint set union) merges groups as links arrive and answers "are these in the same group?" in nearly O(1).</p>
+<pre><code class="js" data-run>class UnionFind {
+  constructor() { this.parent = new Map(); this.size = new Map(); }
+  find(x) {
+    if (!this.parent.has(x)) { this.parent.set(x, x); this.size.set(x, 1); }
+    let root = x;
+    while (this.parent.get(root) !== root) root = this.parent.get(root);
+    while (this.parent.get(x) !== root) { const next = this.parent.get(x); this.parent.set(x, root); x = next; } // path compression
+    return root;
+  }
+  union(a, b) {
+    let ra = this.find(a), rb = this.find(b);
+    if (ra === rb) return false;
+    if (this.size.get(ra) &lt; this.size.get(rb)) [ra, rb] = [rb, ra];       // union by size
+    this.parent.set(rb, ra); this.size.set(ra, this.size.get(ra) + this.size.get(rb));
+    return true;
+  }
+}
+
+const signups = [
+  { account: "acc1", device: "dev_A", phone: "080-1" },
+  { account: "acc2", device: "dev_A", phone: "080-2" },
+  { account: "acc3", device: "dev_B", phone: "080-2" },
+  { account: "acc4", device: "dev_C", phone: "080-4" },
+  { account: "acc5", device: "dev_D", phone: "080-5" },
+  { account: "acc6", device: "dev_D", phone: "080-6" },
+];
+const uf = new UnionFind();
+for (const s of signups) { uf.union(s.account, "device:" + s.device); uf.union(s.account, "phone:" + s.phone); }
+const rings = new Map();
+for (const s of signups) { const r = uf.find(s.account); if (!rings.has(r)) rings.set(r, []); rings.get(r).push(s.account); }
+console.log([...rings.values()].filter((g) => g.length > 1).map((g) => g.join(" + ")));</code></pre>
+
+<h2>Topological sort: running batch jobs in order</h2>
+<p>End-of-day processing has dependencies: you can't settle merchants before reconciliation finishes. Topological sort orders jobs so every job runs after its dependencies, and detects impossible cycles. Kahn's algorithm: repeatedly run jobs with no unfinished dependencies.</p>
+<pre><code class="js" data-run>function topoSort(jobs, deps) {                      // deps: [job, dependsOn]
+  const indeg = new Map(jobs.map((j) => [j, 0])), next = new Map(jobs.map((j) => [j, []]));
+  for (const [job, before] of deps) { next.get(before).push(job); indeg.set(job, indeg.get(job) + 1); }
+  const ready = jobs.filter((j) => indeg.get(j) === 0), order = [];
+  while (ready.length) {
+    const j = ready.shift(); order.push(j);
+    for (const n of next.get(j)) { indeg.set(n, indeg.get(n) - 1); if (indeg.get(n) === 0) ready.push(n); }
+  }
+  if (order.length !== jobs.length) throw new Error("cycle detected among: " + jobs.filter((j) => !order.includes(j)).join(", "));
+  return order;
+}
+const jobs = ["import bank files", "import PSP reports", "reconcile", "post fees", "settle merchants", "send payouts", "daily report"];
+const deps = [["reconcile", "import bank files"], ["reconcile", "import PSP reports"], ["post fees", "reconcile"],
+  ["settle merchants", "post fees"], ["send payouts", "settle merchants"], ["daily report", "post fees"]];
+console.log(topoSort(jobs, deps).join("\n"));
+try { topoSort(["a", "b"], [["a", "b"], ["b", "a"]]); } catch (e) { console.log("\n" + e.message); }</code></pre>
+
+<h2>Dijkstra: cheapest route</h2>
+<p>Weighted graph, non-negative weights, shortest (cheapest) path. Example: sending money across corridors where each hop charges a fee. O((V + E) log V) with a heap.</p>
+<pre><code class="js" data-run>// Compact min-heap of [cost, node]
+class MinHeap { constructor() { this.a = []; }
+  push(x) { const a = this.a; a.push(x); let i = a.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (a[p][0] &lt;= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } }
+  pop() { const a = this.a, top = a[0], last = a.pop(); if (a.length) { a[0] = last; let i = 0; for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l &lt; a.length &amp;&amp; a[l][0] &lt; a[m][0]) m = l; if (r &lt; a.length &amp;&amp; a[r][0] &lt; a[m][0]) m = r; if (m === i) break; [a[i], a[m]] = [a[m], a[i]]; i = m; } } return top; }
+  get size() { return this.a.length; } }
+
+function dijkstra(graph, src) {
+  const dist = new Map([[src, 0]]), prev = new Map(), heap = new MinHeap();
+  heap.push([0, src]);
+  while (heap.size) {
+    const [d, u] = heap.pop();
+    if (d > (dist.get(u) ?? Infinity)) continue;           // stale entry
+    for (const [v, w] of graph[u] || []) {
+      const nd = d + w;
+      if (nd &lt; (dist.get(v) ?? Infinity)) { dist.set(v, nd); prev.set(v, u); heap.push([nd, v]); }
+    }
+  }
+  return { dist, prev };
+}
+// fee in yen for each hop between banks/partners
+const corridors = {
+  "JP bank": [["SG hub", 300], ["US correspondent", 250]],
+  "SG hub": [["ID bank", 200], ["US correspondent", 100]],
+  "US correspondent": [["ID bank", 600]],
+  "ID bank": [],
+};
+const { dist, prev } = dijkstra(corridors, "JP bank");
+const path = []; for (let n = "ID bank"; n; n = prev.get(n)) path.unshift(n);
+console.log(`cheapest: ¥${dist.get("ID bank")} via ${path.join(" → ")}`);</code></pre>
+
+<h2>Currency conversion queries</h2>
+<p>Given known rates (USD→JPY, JPY→IDR…), answer any conversion by walking the graph and multiplying rates along the path. (Use decimal arithmetic in production; floats are fine for this puzzle.)</p>
+<pre><code class="js" data-run>function buildRates(pairs) {
+  const g = new Map();
+  const add = (a, b, r) => { if (!g.has(a)) g.set(a, []); g.get(a).push([b, r]); };
+  for (const [a, b, r] of pairs) { add(a, b, r); add(b, a, 1 / r); }
+  return g;
+}
+function convert(g, from, to) {
+  if (!g.has(from) || !g.has(to)) return null;
+  const seen = new Set([from]), queue = [[from, 1]];
+  for (let h = 0; h &lt; queue.length; h++) {
+    const [ccy, rate] = queue[h];
+    if (ccy === to) return rate;
+    for (const [n, r] of g.get(ccy)) if (!seen.has(n)) { seen.add(n); queue.push([n, rate * r]); }
+  }
+  return null;
+}
+const g = buildRates([["USD", "JPY", 151.2], ["JPY", "IDR", 104.35], ["SGD", "USD", 0.745]]);
+console.log("1 SGD =", convert(g, "SGD", "IDR").toFixed(2), "IDR");
+console.log("1 IDR =", convert(g, "IDR", "USD").toExponential(4), "USD");
+console.log("KRW → JPY:", convert(g, "KRW", "JPY"));</code></pre>
+
+<h2>Bellman-Ford: detecting arbitrage</h2>
+<p>If converting around a cycle of currencies returns more than you started with, there's an arbitrage. Taking <code>−log(rate)</code> as edge weights turns "product of rates &gt; 1" into "sum of weights &lt; 0", a <b>negative cycle</b>, which Bellman-Ford detects in O(V·E). Payment companies run checks like this to make sure their own quoted rates can't be exploited.</p>
+<pre><code class="js" data-run>function findArbitrage(currencies, rates) {          // rates: [from, to, rate]
+  const idx = new Map(currencies.map((c, i) => [c, i]));
+  const edges = rates.map(([a, b, r]) => [idx.get(a), idx.get(b), -Math.log(r)]);
+  const n = currencies.length, dist = new Array(n).fill(0), prev = new Array(n).fill(-1);  // virtual source to all
+  let x = -1;
+  for (let i = 0; i &lt; n; i++) {
+    x = -1;
+    for (const [u, v, w] of edges) if (dist[u] + w &lt; dist[v] - 1e-12) { dist[v] = dist[u] + w; prev[v] = u; x = v; }
+  }
+  if (x === -1) return null;                           // no relaxation in the n-th round: no negative cycle
+  for (let i = 0; i &lt; n; i++) x = prev[x];             // step back n times to land inside the cycle
+  const cycle = []; let cur = x;
+  do { cycle.push(currencies[cur]); cur = prev[cur]; } while (cur !== x &amp;&amp; cycle.length &lt;= n);
+  cycle.push(currencies[x]);
+  return cycle.reverse();
+}
+const quotes = [["USD", "JPY", 151.2], ["JPY", "EUR", 0.0061], ["EUR", "USD", 1.09], ["JPY", "USD", 0.00661], ["USD", "EUR", 0.917], ["EUR", "JPY", 163.9]];
+const cycle = findArbitrage(["USD", "JPY", "EUR"], quotes);
+console.log("arbitrage cycle:", cycle?.join(" → "));
+if (cycle) {
+  let amt = 1;
+  for (let i = 0; i + 1 &lt; cycle.length; i++) amt *= quotes.find(([a, b]) => a === cycle[i] &amp;&amp; b === cycle[i + 1])[2];
+  console.log(`1 ${cycle[0]} becomes ${amt.toFixed(4)} ${cycle[0]}`);
+}</code></pre>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why does BFS find the fewest hops but not the cheapest path when edges have fees?</summary><div>BFS explores by number of edges, treating every edge as cost 1. With different weights a longer path can be cheaper, so you need Dijkstra (non-negative weights) or Bellman-Ford (negative weights).</div></details>
+<details class="q"><summary>How does topological sort detect a cycle?</summary><div>In Kahn's algorithm, nodes in a cycle never reach in-degree zero, so they're never output. If the output has fewer nodes than the graph, there's a cycle.</div></details>
+<details class="q"><summary>Why take −log(rate) to find arbitrage?</summary><div>Arbitrage means a cycle whose product of rates is above 1. Logarithms turn products into sums, and negating makes "product > 1" into "sum < 0", a negative cycle that Bellman-Ford can detect.</div></details>
+<details class="q"><summary>What two optimisations make union-find nearly O(1) per operation?</summary><div>Path compression (point nodes directly at the root during find) and union by size or rank (attach the smaller tree under the larger).</div></details>
+</section>

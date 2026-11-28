@@ -2,15 +2,23 @@
 
 A study workspace built around the best open-source interview prep repos.
 
-## Start here: the Study Desk
+## Start here: the Handbook
 
 **https://abifauzan.github.io/systemDesign101/**
 
-An interactive 12-week plan (or 4-week fast track) with checkable tasks, links to rendered guides, and a 45-minute practice timer. Progress is saved in your browser. Use **Export progress** to back it up or move it to another device, and **Import progress** to load it.
+A self-contained course for system design and coding interviews, focused on finance and banking. 27 chapters with explanations, diagrams, runnable JavaScript examples and self-check questions. No external reading needed.
 
-To use it offline, open `index.html` in any browser.
+- Offline: open `docs/index.html` in any browser.
+- Your "done" ticks are saved in the browser you use.
 
-To change the page, edit `study-desk.html`, then run `./scripts/build.sh` to regenerate `index.html`, then commit and push.
+To edit a chapter: change `docs-src/chapters/NN-*.html`, then run
+
+```
+node scripts/test-docs-code.mjs   # runs every runnable example
+node scripts/build-docs.mjs       # regenerates docs/
+```
+
+and commit and push. (`study-desk.html` / `index.html` in the root are the older link-based study plan.)
 
 ## Setting up on a new machine
 

@@ -1,0 +1,133 @@
+<!-- {"title":"Sagas, outbox and distributed transactions","part":"Finance and banking","summary":"How to keep several services and an external bank consistent without one big transaction: 2PC, sagas, compensation and the transactional outbox.","minutes":35} -->
+
+<p>A payment often touches several systems: your wallet service, a risk service, the ledger, an external bank and a notification service. A single database transaction can't span them all. This chapter covers the patterns that keep them consistent anyway.</p>
+
+<h2>Why not two-phase commit?</h2>
+<p><b>Two-phase commit (2PC)</b> makes several databases commit together: a coordinator asks each participant to <i>prepare</i> (lock and promise), and if all say yes, tells them to <i>commit</i>.</p>
+<div class="grid2">
+  <div class="box"><h4>Works well</h4><p>Inside one database cluster that supports it (Spanner, CockroachDB, many distributed SQL systems handle cross-shard transactions this way internally).</p></div>
+  <div class="box"><h4>Works badly</h4><p>Across microservices and external partners. Banks don't take part in your 2PC; participants hold locks while waiting; a coordinator crash can leave everyone blocked.</p></div>
+</div>
+<p>So across service boundaries, payment systems use <b>sagas</b>: a sequence of local transactions, each with a <b>compensating action</b> that undoes it if a later step fails.</p>
+
+<h2>Sagas</h2>
+<p>Example: a user withdraws ¥50,000 from their wallet to their bank account.</p>
+<div class="tbl"><table>
+<tr><th>Step</th><th>Local transaction</th><th>Compensation if a later step fails</th></tr>
+<tr><td>1</td><td>Check limits and risk</td><td>(nothing to undo)</td></tr>
+<tr><td>2</td><td>Ledger: move ¥50,000 from user wallet to <code>payouts_in_flight</code></td><td>Move it back to the user wallet</td></tr>
+<tr><td>3</td><td>Bank: send the transfer</td><td><i>Pivot step</i>: after it succeeds, the saga can only go forward</td></tr>
+<tr><td>4</td><td>Ledger: move from <code>payouts_in_flight</code> to <code>cash_at_bank</code></td><td>(retry until it succeeds)</td></tr>
+<tr><td>5</td><td>Notify the user</td><td>(retry; not critical)</td></tr>
+</table></div>
+<ul>
+  <li>Steps before the <b>pivot</b> must be compensatable.</li>
+  <li>Steps after the pivot must be <b>retryable</b> until they succeed, because you can't un-send a bank transfer.</li>
+  <li>Compensations are business actions, not database rollbacks. They show up in the ledger as new entries, and they must be idempotent too.</li>
+</ul>
+
+<h3>Orchestration vs choreography</h3>
+<div class="grid2">
+  <div class="box"><h4>Orchestration</h4><p>A central orchestrator (a payment workflow service) tells each service what to do and tracks the saga's state. Easy to see and debug; the orchestrator is a component to keep reliable. Tools: Temporal, AWS Step Functions, or your own state table.</p></div>
+  <div class="box"><h4>Choreography</h4><p>Services react to each other's events ("funds reserved" → bank service sends). No central brain, looser coupling, but the overall flow is hard to follow and debug as it grows.</p></div>
+</div>
+<p>For money movement, prefer <b>orchestration</b>: you want one place that knows the exact state of every payment.</p>
+
+<pre><code class="js" data-run>// A minimal saga orchestrator with compensation and a pivot step.
+const log = (...a) => console.log("  " + a.join(" "));
+const wallet = { alice: 80_000 }, inFlight = { total: 0 }, bankSent = [];
+
+const steps = [
+  { name: "risk check", run: (ctx) => { if (ctx.amount > 100_000) throw new Error("limit exceeded"); } },
+  { name: "reserve funds",
+    run: (ctx) => { if (wallet.alice &lt; ctx.amount) throw new Error("insufficient funds"); wallet.alice -= ctx.amount; inFlight.total += ctx.amount; },
+    compensate: (ctx) => { wallet.alice += ctx.amount; inFlight.total -= ctx.amount; } },
+  { name: "send bank transfer", pivot: true,
+    run: (ctx) => { if (ctx.bankRejects) throw new Error("bank rejected: account closed"); bankSent.push(ctx.id); } },
+  { name: "settle ledger", retry: true, run: (ctx) => { inFlight.total -= ctx.amount; } },
+  { name: "notify user", retry: true, run: (ctx) => log(`push: "¥${ctx.amount.toLocaleString()} sent to your bank"`) },
+];
+
+async function runSaga(ctx) {
+  const done = [];
+  for (const step of steps) {
+    try { await step.run(ctx); done.push(step); log("✓", step.name); }
+    catch (err) {
+      if (step.retry) { log("↻ will retry", step.name); continue; }    // after pivot: never compensate
+      log("✗", step.name, "→", err.message);
+      for (const s of done.reverse()) if (s.compensate) { await s.compensate(ctx); log("↩ compensated", s.name); }
+      return "FAILED";
+    }
+  }
+  return "COMPLETED";
+}
+
+console.log("Payout 1:", await runSaga({ id: "po_1", amount: 50_000 }));
+console.log("Payout 2:", await runSaga({ id: "po_2", amount: 20_000, bankRejects: true }));
+console.log("Payout 3:", await runSaga({ id: "po_3", amount: 50_000 }));
+console.log("wallet:", wallet.alice, "| in flight:", inFlight.total, "| bank sent:", bankSent.join(","));</code></pre>
+<p>In production the orchestrator saves the saga's current step to a database after every step, so that after a crash it resumes where it stopped instead of starting over. Every step is idempotent, keyed by saga id and step name.</p>
+
+<h2>The transactional outbox</h2>
+<p>Services need to update their database <i>and</i> publish an event. Doing both directly is the <b>dual-write problem</b>: a crash between them leaves the two out of sync.</p>
+<ol class="seq">
+  <li><span class="who">Service</span><span>In <b>one</b> database transaction: insert the payment row and insert a row into an <code>outbox</code> table describing the event.</span></li>
+  <li><span class="who">Relay</span><span>A separate process reads unpublished outbox rows in order and publishes them to Kafka.</span></li>
+  <li><span class="who">Relay</span><span>Marks rows as published (or the relay tracks its position). If it crashes after publishing but before marking, it publishes again: consumers deduplicate by event id.</span></li>
+</ol>
+<p>The relay can poll the table, or use <b>change data capture</b> (CDC, e.g. Debezium reading the database's write-ahead log), which has lower latency and no polling load.</p>
+<pre><code class="js" data-run>// Transactional outbox: the event is published if and only if the payment committed.
+class FakeDb {
+  constructor() { this.payments = []; this.outbox = []; }
+  transaction(fn) {                       // all-or-nothing
+    const snapshot = { p: [...this.payments], o: [...this.outbox] };
+    try { fn(this); } catch (e) { this.payments = snapshot.p; this.outbox = snapshot.o; throw e; }
+  }
+}
+const db = new FakeDb();
+const kafka = [];
+
+function completePayment(id, amount, crashAfterInsert = false) {
+  db.transaction((tx) => {
+    tx.payments.push({ id, amount, status: "SUCCEEDED" });
+    tx.outbox.push({ eventId: "evt_" + id, type: "payment.succeeded", payload: { id, amount }, published: false });
+    if (crashAfterInsert) throw new Error("process crashed before commit");
+  });
+}
+
+function relayOnce() {                    // runs every few hundred ms, or is driven by CDC
+  for (const row of db.outbox.filter((r) => !r.published)) {
+    kafka.push(row.eventId);              // publish (at-least-once)
+    row.published = true;
+  }
+}
+
+completePayment("p1", 1500);
+try { completePayment("p2", 900, true); } catch (e) { console.log("p2:", e.message); }
+completePayment("p3", 3000);
+relayOnce();
+console.log("payments in DB:", db.payments.map((p) => p.id).join(", "));
+console.log("events in Kafka:", kafka.join(", "));
+console.log("consistent:", db.payments.length === kafka.length);</code></pre>
+
+<h3>The inbox pattern</h3>
+<p>The receiving side's mirror: store incoming messages in an <code>inbox</code> table with a unique event id in the same transaction as their effect. That's the idempotent consumer from chapter 08 with a name.</p>
+
+<h2>Transfers across shards</h2>
+<p>Alice (shard 1) sends ¥2,000 to Bob (shard 2). There's no single database transaction. A common, safe approach uses a <b>clearing account on each shard</b>:</p>
+<ol class="seq">
+  <li><span class="who">Shard 1</span><span>One local transaction: debit Alice, credit <code>clearing:shard1</code>; write an outbox event "credit Bob ¥2,000, transfer t_9".</span></li>
+  <li><span class="who">Shard 2</span><span>Consumer applies, idempotently by transfer id: debit <code>clearing:shard2</code>, credit Bob.</span></li>
+  <li><span class="who">Invariant</span><span>The clearing accounts across shards sum to zero once all in-flight transfers are applied. A monitor alerts if a transfer sits unapplied for too long.</span></li>
+</ol>
+<p>Alice's money leaves instantly and can't be double-spent. Bob receives it a few milliseconds later. Because the credit side can't fail for business reasons (crediting a wallet always succeeds, unless the account is frozen, in which case money returns through a compensating entry), the saga is simple.</p>
+
+<div class="callout bank"><b>In banking and payments</b><p>Sagas with external partners must also handle <b>late results</b>: a bank that rejects a transfer two days after accepting it ("returned payment"). Your saga needs a step that can be re-opened by a later callback or a reconciliation file, moving money back from <code>cash_at_bank</code> through <code>payouts_in_flight</code> to the wallet.</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why is 2PC rarely used between payment microservices and banks?</summary><div>External banks don't participate in your 2PC protocol, locks are held across slow network calls, and a coordinator failure can block participants. Sagas with compensation fit asynchronous, independent systems better.</div></details>
+<details class="q"><summary>What is the pivot step in a payout saga, and why does it matter?</summary><div>Sending the bank transfer. Before it, failures are compensated by reversing earlier steps. After it, you can't undo the transfer, so later steps must be retried until they succeed.</div></details>
+<details class="q"><summary>Describe the dual-write problem and how the outbox solves it.</summary><div>Writing to the database and publishing to a broker separately can leave them inconsistent if the process crashes between them. With an outbox, the event is written to a table in the same transaction as the business change, and a relay publishes it afterwards, so an event exists exactly when the change committed.</div></details>
+<details class="q"><summary>Can the outbox relay publish an event twice? What handles that?</summary><div>Yes, if it crashes after publishing but before recording that it did. Consumers handle it by deduplicating on the event id (inbox / idempotent consumer).</div></details>
+</section>

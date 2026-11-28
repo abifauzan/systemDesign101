@@ -1,0 +1,100 @@
+<!-- {"title":"Load balancers, proxies and gateways","part":"Building blocks","summary":"How traffic is spread across servers, what an API gateway adds, and how to route users to the right region.","minutes":20} -->
+
+<p>As soon as you have more than one server you need something to decide which server gets each request. That job is done by load balancers, and the extra policy around it (authentication, rate limits, routing by path) is done by reverse proxies and API gateways.</p>
+
+<h2>Scaling up vs scaling out</h2>
+<div class="grid2">
+  <div class="box"><h4>Vertical scaling (up)</h4><p>Buy a bigger machine. Simple, no code changes, but there's a ceiling and it is a single point of failure.</p></div>
+  <div class="box"><h4>Horizontal scaling (out)</h4><p>Add more machines behind a load balancer. No ceiling and survives failures, but servers must be <b>stateless</b>: any server can handle any request.</p></div>
+</div>
+<p>Making servers stateless means moving session data and caches out of process memory into a shared store such as Redis or the database. Most "how do you scale this?" answers start here.</p>
+
+<h2>Layer 4 vs layer 7</h2>
+<div class="tbl"><table>
+<tr><th></th><th>Layer 4 (transport)</th><th>Layer 7 (application)</th></tr>
+<tr><td>Sees</td><td>IP addresses and ports only</td><td>Full HTTP request: path, headers, cookies</td></tr>
+<tr><td>Can do</td><td>Forward TCP/UDP connections very fast</td><td>Route <code>/payments</code> and <code>/users</code> to different services, terminate TLS, add headers, retry</td></tr>
+<tr><td>Examples</td><td>AWS NLB, Google TCP LB, IPVS</td><td>AWS ALB, NGINX, Envoy, HAProxy (HTTP mode)</td></tr>
+</table></div>
+
+<h2>Balancing algorithms</h2>
+<div class="tbl"><table>
+<tr><th>Algorithm</th><th>How it picks</th><th>Good for</th></tr>
+<tr><td>Round robin</td><td>Next server in turn</td><td>Identical servers, similar requests</td></tr>
+<tr><td>Weighted round robin</td><td>Bigger servers get more turns</td><td>Mixed hardware, canary releases (send 5% to new version)</td></tr>
+<tr><td>Least connections</td><td>Server with fewest active requests</td><td>Requests with very different durations</td></tr>
+<tr><td>Least response time / EWMA</td><td>Fastest recent server</td><td>Avoiding a server that is slow but not dead</td></tr>
+<tr><td>Consistent hashing</td><td>Hash of a key (user id) picks the server</td><td>Keeping a user on the server that has their cache</td></tr>
+<tr><td>Power of two choices</td><td>Pick two at random, send to the less loaded</td><td>Large fleets: nearly as good as least-connections, much cheaper</td></tr>
+</table></div>
+
+<p>Run this simulation. Server C is four times slower than the others (a noisy neighbour, a long garbage-collection pause, a bad disk). Round robin keeps giving it a third of the traffic, so requests pile up on it. Least-connections notices the pile and sends work elsewhere.</p>
+<pre><code class="js" data-run>// 3 servers; C is 4x slower. A request arrives every 1 ms for 3 seconds.
+// 10% of requests call an external bank (300 ms), the rest take 30 ms.
+function simulate(pick, n = 3000) {
+  const servers = [{ id: "A", slow: 1, active: [] }, { id: "B", slow: 1, active: [] }, { id: "C", slow: 4, active: [] }];
+  let rr = 0, seed = 7;
+  const peak = { A: 0, B: 0, C: 0 };
+  const rand = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31); // repeatable random
+  for (let t = 0; t &lt; n; t++) {
+    servers.forEach((s) => (s.active = s.active.filter((end) => end > t))); // finished requests leave
+    const s = pick(servers, () => rr++, rand);
+    const base = rand() &lt; 0.1 ? 300 : 30;
+    s.active.push(t + base * s.slow);
+    servers.forEach((x) => (peak[x.id] = Math.max(peak[x.id], x.active.length)));
+  }
+  return peak;
+}
+const roundRobin = (servers, next) => servers[next() % servers.length];
+const leastConnections = (servers) => servers.reduce((a, b) => (b.active.length &lt; a.active.length ? b : a));
+const powerOfTwo = (servers, _next, rand) => {
+  const a = servers[Math.floor(rand() * 3)], b = servers[Math.floor(rand() * 3)];
+  return a.active.length &lt;= b.active.length ? a : b;
+};
+console.log("Peak in-flight requests per server (lower and more even is better)");
+console.log("round robin:       ", JSON.stringify(simulate(roundRobin)));
+console.log("least connections: ", JSON.stringify(simulate(leastConnections)));
+console.log("power of two:      ", JSON.stringify(simulate(powerOfTwo)));</code></pre>
+<p>Expected result: round robin leaves about 78 requests waiting on C against about 25 on the others. Least-connections keeps all three near 27.</p>
+
+<h2>Health checks</h2>
+<ul>
+  <li><b>Liveness</b>: is the process running? If not, restart it.</li>
+  <li><b>Readiness</b>: can it serve traffic right now (connected to the database, warmed up)? If not, stop sending requests but don't kill it.</li>
+  <li>Keep health checks cheap and don't make them depend on every downstream service. If the readiness check calls the bank and the bank is slow, every server marks itself unhealthy and you take yourself down.</li>
+</ul>
+
+<h2>Reverse proxy vs API gateway vs load balancer</h2>
+<p>These overlap and one product (NGINX, Envoy, Kong) often does all three. The distinction is in what job you're describing:</p>
+<div class="tbl"><table>
+<tr><th>Component</th><th>Main job</th><th>Typical features</th></tr>
+<tr><td>Load balancer</td><td>Spread traffic across healthy instances</td><td>Algorithms, health checks, connection draining</td></tr>
+<tr><td>Reverse proxy</td><td>Stand in front of servers on their behalf</td><td>TLS termination, compression, static caching, hiding internal topology</td></tr>
+<tr><td>API gateway</td><td>Single entry point that applies API policy</td><td>Authentication, rate limiting, request validation, routing to microservices, API keys, quotas, logging</td></tr>
+</table></div>
+
+<div class="flow">
+  <span class="n ext">Mobile app</span><span class="a">HTTPS</span>
+  <span class="n">CDN / WAF<small>edge, DDoS</small></span><span class="a"></span>
+  <span class="n">API gateway<small>auth, rate limit</small></span><span class="a">route by path</span>
+  <span class="n">L7 load balancer</span><span class="a"></span>
+  <span class="n">Payment service<small>× N instances</small></span>
+</div>
+<p class="flow-cap">A typical entry path for a payments app.</p>
+
+<h2>Global traffic: getting users to the right region</h2>
+<ul>
+  <li><b>GeoDNS</b>: DNS answers with the nearest region's address. Simple, but failover waits for DNS caches to expire.</li>
+  <li><b>Anycast</b>: the same IP is announced from many locations and the network routes users to the nearest one. Used by CDNs and global load balancers; failover is fast.</li>
+  <li><b>Data residency</b>: in finance, routing is often decided by law, not latency. A Japanese user's data may have to stay in Japan, so you route by the user's home region, not their current location.</li>
+</ul>
+
+<div class="callout bank"><b>In banking and payments</b><p>Connections to banks and card networks often go through fixed IP addresses that the partner has allow-listed, sometimes over dedicated lines. Your outbound traffic then passes through a small set of egress gateways with static IPs. Mention this when you draw the bank integration: it's a real constraint that affects scaling and failover.</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why must servers be stateless to scale horizontally?</summary><div>The load balancer may send each request to a different server. If a user's session lives in one server's memory, other servers can't serve them, and losing that server logs them out. Keep state in a shared store.</div></details>
+<details class="q"><summary>When would you choose least-connections over round robin?</summary><div>When request durations vary a lot, for example some requests wait seconds for an external bank. Round robin keeps sending new work to a server already stuck on slow requests.</div></details>
+<details class="q"><summary>What is the risk of a readiness check that calls downstream dependencies?</summary><div>If a shared dependency is slow, every instance fails its check at once and the load balancer removes them all, turning a partial problem into a full outage.</div></details>
+<details class="q"><summary>Name three things an API gateway does that a plain load balancer doesn't.</summary><div>Authentication, rate limiting and quotas, request validation, routing by path to different services, API key management, centralised request logging.</div></details>
+</section>

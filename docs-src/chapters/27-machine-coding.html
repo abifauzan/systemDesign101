@@ -1,0 +1,275 @@
+<!-- {"title":"Practical coding rounds in JavaScript","part":"Coding in JavaScript","summary":"Low-level design and \"build it\" rounds: a wallet service, expense splitting, a concurrency limiter, debounce and throttle, an event emitter and Promise utilities.","minutes":50} -->
+
+<p>Many companies, fintechs especially, run a practical coding round instead of (or as well as) algorithm puzzles: "build a small wallet service in 60 minutes", "implement a rate limiter", "write Promise.all". They judge whether your code is clean, correct, tested and easy to extend. This chapter gives you worked examples of the questions that come up most.</p>
+
+<h2>What interviewers look for</h2>
+<ul>
+  <li><b>Clarify and model first</b>: list the entities and operations before writing code.</li>
+  <li><b>Clear responsibilities</b>: small classes and functions with one job; no giant <code>main</code>.</li>
+  <li><b>Correctness for money</b>: integers for amounts, validation, explicit errors, no partial updates.</li>
+  <li><b>Extensibility</b>: adding a new payment method or fee rule shouldn't mean rewriting everything.</li>
+  <li><b>Tests</b>: write a few as you go, including failure cases.</li>
+  <li><b>Talk about what you'd add</b> with more time: persistence, concurrency control, logging.</li>
+</ul>
+
+<h2>1. A wallet service</h2>
+<p><b>Prompt</b>: "Implement a wallet with create account, deposit, withdraw, transfer, and transaction history. Transfers between currencies are not allowed. Prevent overdrafts and duplicate requests."</p>
+<pre><code class="js" data-run>class WalletError extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+
+class Account {
+  constructor(id, owner, currency) { Object.assign(this, { id, owner, currency, balance: 0n, frozen: false }); }
+}
+
+class WalletService {
+  #accounts = new Map();
+  #transactions = [];
+  #processed = new Map();          // requestId -> result (idempotency)
+  #seq = 0;
+
+  createAccount(owner, currency) {
+    const id = `acc_${++this.#seq}`;
+    this.#accounts.set(id, new Account(id, owner, currency));
+    return id;
+  }
+  deposit(requestId, accountId, amount) {
+    return this.#once(requestId, () => {
+      const acct = this.#get(accountId); this.#validAmount(amount);
+      acct.balance += amount;
+      return this.#record("DEPOSIT", { to: accountId, amount, currency: acct.currency });
+    });
+  }
+  withdraw(requestId, accountId, amount) {
+    return this.#once(requestId, () => {
+      const acct = this.#get(accountId); this.#validAmount(amount); this.#canDebit(acct, amount);
+      acct.balance -= amount;
+      return this.#record("WITHDRAWAL", { from: accountId, amount, currency: acct.currency });
+    });
+  }
+  transfer(requestId, fromId, toId, amount) {
+    return this.#once(requestId, () => {
+      if (fromId === toId) throw new WalletError("SAME_ACCOUNT", "cannot transfer to the same account");
+      const from = this.#get(fromId), to = this.#get(toId);
+      this.#validAmount(amount);
+      if (from.currency !== to.currency) throw new WalletError("CURRENCY_MISMATCH", `${from.currency} → ${to.currency} not supported`);
+      if (to.frozen) throw new WalletError("ACCOUNT_FROZEN", `${toId} is frozen`);
+      this.#canDebit(from, amount);
+      // all checks passed: apply both sides together
+      from.balance -= amount; to.balance += amount;
+      return this.#record("TRANSFER", { from: fromId, to: toId, amount, currency: from.currency });
+    });
+  }
+  balance(accountId) { return this.#get(accountId).balance; }
+  history(accountId) { return this.#transactions.filter((t) => t.from === accountId || t.to === accountId); }
+  freeze(accountId) { this.#get(accountId).frozen = true; }
+
+  // --- helpers ---
+  #once(requestId, fn) {
+    if (!requestId) throw new WalletError("MISSING_REQUEST_ID", "requestId is required");
+    if (this.#processed.has(requestId)) return this.#processed.get(requestId);
+    const result = fn();                          // throws on failure: nothing is stored, safe to retry
+    this.#processed.set(requestId, result);
+    return result;
+  }
+  #get(id) { const a = this.#accounts.get(id); if (!a) throw new WalletError("NOT_FOUND", `account ${id} not found`); return a; }
+  #validAmount(amount) { if (typeof amount !== "bigint" || amount &lt;= 0n) throw new WalletError("INVALID_AMOUNT", "amount must be a positive BigInt"); }
+  #canDebit(acct, amount) {
+    if (acct.frozen) throw new WalletError("ACCOUNT_FROZEN", `${acct.id} is frozen`);
+    if (acct.balance &lt; amount) throw new WalletError("INSUFFICIENT_FUNDS", `${acct.id} has ${acct.balance}, needs ${amount}`);
+  }
+  #record(type, data) { const t = { id: `tx_${this.#transactions.length + 1}`, type, ...data, at: Date.now() }; this.#transactions.push(t); return t; }
+}
+
+// --- tests ---
+const ok = (name, cond) => console.log(`${cond ? "✓" : "✗"} ${name}`);
+const throwsCode = (fn, code) => { try { fn(); return false; } catch (e) { return e.code === code; } };
+
+const w = new WalletService();
+const alice = w.createAccount("alice", "JPY"), bob = w.createAccount("bob", "JPY"), carol = w.createAccount("carol", "USD");
+w.deposit("r1", alice, 10_000n);
+w.transfer("r2", alice, bob, 3_000n);
+w.transfer("r2", alice, bob, 3_000n);                          // retried request
+ok("retry doesn't double-transfer", w.balance(alice) === 7_000n &amp;&amp; w.balance(bob) === 3_000n);
+ok("overdraft blocked", throwsCode(() => w.withdraw("r3", bob, 5_000n), "INSUFFICIENT_FUNDS"));
+ok("failed request can be retried", (w.deposit("r4", bob, 2_000n), w.withdraw("r3", bob, 5_000n).amount === 5_000n));
+ok("currency mismatch blocked", throwsCode(() => w.transfer("r5", alice, carol, 1n), "CURRENCY_MISMATCH"));
+ok("negative amount blocked", throwsCode(() => w.deposit("r6", alice, -5n), "INVALID_AMOUNT"));
+w.freeze(bob);
+ok("frozen receiver blocked", throwsCode(() => w.transfer("r7", alice, bob, 1n), "ACCOUNT_FROZEN"));
+ok("history for alice has 2 entries", w.history(alice).length === 2);
+console.log("balances:", w.balance(alice).toString(), w.balance(bob).toString());</code></pre>
+<p>What to say about extending it: persistence with a ledger (chapter 13), locking per account for concurrency, fees as a pluggable strategy, events for notifications, and an expiry on stored request ids.</p>
+
+<h2>2. Splitting expenses and simplifying debts</h2>
+<p><b>Prompt</b>: "Friends record shared expenses. Show who owes whom, using as few payments as possible."</p>
+<pre><code class="js" data-run>function settle(expenses) {
+  const net = new Map();                                  // positive = should receive
+  const add = (p, x) => net.set(p, (net.get(p) || 0) + x);
+  for (const { paidBy, amount, splitAmong } of expenses) {
+    // split in integer yen; the first people absorb the remainder so the parts add up
+    const base = Math.floor(amount / splitAmong.length), extra = amount % splitAmong.length;
+    splitAmong.forEach((p, i) => add(p, -(base + (i &lt; extra ? 1 : 0))));
+    add(paidBy, amount);
+  }
+  // greedy: largest debtor pays largest creditor (at most n-1 payments)
+  const creditors = [...net].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+  const debtors = [...net].filter(([, v]) => v &lt; 0).map(([p, v]) => [p, -v]).sort((a, b) => b[1] - a[1]);
+  const payments = []; let i = 0, j = 0;
+  while (i &lt; debtors.length &amp;&amp; j &lt; creditors.length) {
+    const x = Math.min(debtors[i][1], creditors[j][1]);
+    payments.push(`${debtors[i][0]} pays ${creditors[j][0]} ¥${x.toLocaleString()}`);
+    debtors[i][1] -= x; creditors[j][1] -= x;
+    if (debtors[i][1] === 0) i++;
+    if (creditors[j][1] === 0) j++;
+  }
+  return payments;
+}
+console.log(settle([
+  { paidBy: "Aiko", amount: 12_000, splitAmong: ["Aiko", "Budi", "Chen", "Dewi"] },   // dinner
+  { paidBy: "Budi", amount: 4_500, splitAmong: ["Aiko", "Budi", "Chen"] },            // taxi
+  { paidBy: "Chen", amount: 1_000, splitAmong: ["Chen", "Dewi"] },                    // coffee
+]).join("\n"));</code></pre>
+
+<h2>3. Concurrency limiter (promise pool)</h2>
+<p><b>Prompt</b>: "We must send 1,000 payout requests to a bank that allows at most 5 at a time. Write a function that runs async tasks with a concurrency limit and returns results in the original order."</p>
+<pre><code class="js" data-run>async function mapWithLimit(items, limit, fn) {
+  const results = new Array(items.length);
+  let next = 0;
+  async function worker() {
+    while (next &lt; items.length) {
+      const i = next++;                         // safe: JS runs one piece of code at a time
+      try { results[i] = { ok: true, value: await fn(items[i], i) }; }
+      catch (e) { results[i] = { ok: false, error: e.message }; }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return results;
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let active = 0, peak = 0;
+async function sendPayout(p) {
+  active++; peak = Math.max(peak, active);
+  await sleep(10 + (p.id % 3) * 5);
+  active--;
+  if (p.amount > 90_000) throw new Error(`limit exceeded for ${p.id}`);
+  return `sent ${p.id}`;
+}
+const payouts = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, amount: (i + 1) * 8_000 }));
+const t0 = Date.now();
+const res = await mapWithLimit(payouts, 5, sendPayout);
+console.log("peak concurrency:", peak, "| took", Date.now() - t0, "ms");
+console.log(res.map((r) => (r.ok ? r.value : "✗ " + r.error)).join("\n"));</code></pre>
+
+<h2>4. Debounce and throttle</h2>
+<p><b>Debounce</b>: run only after calls have stopped for <code>wait</code> ms (search box, autosave). <b>Throttle</b>: run at most once per <code>wait</code> ms (scroll handler, polling payment status).</p>
+<pre><code class="js" data-run>function debounce(fn, wait) {
+  let timer;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), wait);
+  };
+}
+function throttle(fn, wait) {
+  let last = 0, timer = null, pendingArgs = null;
+  return function (...args) {
+    const now = Date.now(), remaining = wait - (now - last);
+    if (remaining &lt;= 0) {
+      if (timer) { clearTimeout(timer); timer = null; }   // a trailing call was scheduled: run now instead
+      last = now; fn.apply(this, args);
+    }
+    else { pendingArgs = args; if (!timer) timer = setTimeout(() => { last = Date.now(); timer = null; fn.apply(this, pendingArgs); }, remaining); }
+  };
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const searched = [], polled = [];
+const search = debounce((q) => searched.push(q), 30);
+for (const q of ["s", "st", "sta", "starb"]) { search(q); await sleep(5); }
+await sleep(50);
+console.log("debounced search ran for:", searched);
+
+const poll = throttle((n) => polled.push(n), 20);
+for (let i = 1; i &lt;= 10; i++) { poll(i); await sleep(5); }
+await sleep(30);
+console.log("throttled poll ran for calls:", polled, "(the last call always runs)");</code></pre>
+
+<h2>5. Event emitter</h2>
+<pre><code class="js" data-run>class EventEmitter {
+  #handlers = new Map();
+  on(event, fn) {
+    if (!this.#handlers.has(event)) this.#handlers.set(event, new Set());
+    this.#handlers.get(event).add(fn);
+    return () => this.off(event, fn);                 // return an unsubscribe function
+  }
+  once(event, fn) {
+    const wrapper = (...args) => { this.off(event, wrapper); fn(...args); };
+    return this.on(event, wrapper);
+  }
+  off(event, fn) { this.#handlers.get(event)?.delete(fn); }
+  emit(event, ...args) {
+    const hs = [...(this.#handlers.get(event) || [])];  // copy: handlers may unsubscribe while running
+    for (const h of hs) { try { h(...args); } catch (e) { console.log("handler error:", e.message); } }
+    return hs.length > 0;
+  }
+}
+
+const bus = new EventEmitter();
+const stop = bus.on("payment.succeeded", (p) => console.log("notify:", p.id));
+bus.once("payment.succeeded", (p) => console.log("first-payment bonus for", p.user));
+bus.on("payment.succeeded", () => { throw new Error("analytics down"); });
+bus.emit("payment.succeeded", { id: "pay_1", user: "u1" });
+stop();
+bus.emit("payment.succeeded", { id: "pay_2", user: "u1" });</code></pre>
+
+<h2>6. Promise utilities</h2>
+<p>"Implement Promise.all" is a very common JavaScript question. The details that matter: results keep the input order, it rejects on the first failure, and an empty input resolves immediately.</p>
+<pre><code class="js" data-run>function promiseAll(values) {
+  return new Promise((resolve, reject) => {
+    const items = [...values], results = new Array(items.length);
+    let remaining = items.length;
+    if (remaining === 0) return resolve([]);
+    items.forEach((v, i) => {
+      Promise.resolve(v).then((val) => {
+        results[i] = val;
+        if (--remaining === 0) resolve(results);
+      }, reject);
+    });
+  });
+}
+function promiseAllSettled(values) {
+  return promiseAll([...values].map((v) => Promise.resolve(v).then(
+    (value) => ({ status: "fulfilled", value }),
+    (reason) => ({ status: "rejected", reason: reason?.message ?? reason }))));
+}
+function withTimeout(promise, ms) {
+  let t;
+  const timeout = new Promise((_, rej) => { t = setTimeout(() => rej(new Error(`timed out after ${ms} ms`)), ms); });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(t));
+}
+
+const sleep = (ms, v) => new Promise((r) => setTimeout(() => r(v), ms));
+console.log(await promiseAll([sleep(20, "bank"), sleep(5, "risk"), 42]));
+console.log(await promiseAll([]));
+try { await promiseAll([sleep(10, "ok"), Promise.reject(new Error("PSP declined"))]); } catch (e) { console.log("rejected:", e.message); }
+console.log(JSON.stringify(await promiseAllSettled([sleep(5, "a"), Promise.reject(new Error("b failed"))])));
+try { await withTimeout(sleep(100, "slow bank"), 20); } catch (e) { console.log(e.message); }</code></pre>
+
+<h2>A 60-minute plan for a practical round</h2>
+<div class="tbl"><table>
+<tr><th>Minutes</th><th>Do</th></tr>
+<tr><td>0–5</td><td>Clarify requirements, edge cases, what "done" means. Write the API you'll implement.</td></tr>
+<tr><td>5–10</td><td>Sketch entities and responsibilities. Choose data structures.</td></tr>
+<tr><td>10–40</td><td>Implement the happy path end to end first, then validation and errors.</td></tr>
+<tr><td>40–50</td><td>Tests: happy path, each error, retries/duplicates, boundary values.</td></tr>
+<tr><td>50–60</td><td>Refactor names, then talk through extensions: persistence, concurrency, scale.</td></tr>
+</table></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>In the wallet service, why are all checks done before any balance changes?</summary><div>So a failed operation never leaves a half-applied change (for example, money taken from the sender but not given to the receiver). This mirrors atomicity in a database transaction.</div></details>
+<details class="q"><summary>Why is next++ inside the promise pool workers safe without locks?</summary><div>JavaScript runs one piece of code at a time on a single thread. Each worker reads and increments next synchronously before awaiting, so two workers can never take the same index.</div></details>
+<details class="q"><summary>What's the difference between debounce and throttle?</summary><div>Debounce waits until calls stop for the given time and then runs once. Throttle runs at most once per time window while calls continue.</div></details>
+<details class="q"><summary>What must Promise.all do with an empty array?</summary><div>Resolve immediately with an empty array.</div></details>
+</section>

@@ -1,0 +1,125 @@
+<!-- {"title":"Case study: QR payments at campaign peak","part":"Case studies","summary":"Designing merchant QR payments that stay correct and fast when a nationwide cashback campaign sends traffic up twentyfold.","minutes":35} -->
+
+<div class="callout key"><b>The prompt</b><p>"Our wallet supports QR payments at millions of shops. Marketing is launching a cashback campaign at noon on Friday: 20% back, up to ¥1,000 per user, with a total budget of ¥1 billion. Design the system so payments keep working and we never pay out more than the budget."</p></div>
+
+<h2>1. Requirements</h2>
+<div class="grid2">
+  <div class="box"><h4>Functional</h4><ul>
+    <li>Merchant-presented (static and dynamic) and consumer-presented QR payments.</li>
+    <li>Cashback calculated per payment, capped per user and by total budget.</li>
+    <li>Users see "You got ¥300 back" right after paying.</li>
+    <li>Merchant sees payment confirmation at the till within ~2 s.</li>
+  </ul></div>
+  <div class="box"><h4>Non-functional</h4><ul>
+    <li>Normal peak 3,000 payments/s; campaign peak <b>60,000/s</b> for the first minutes.</li>
+    <li>Payment p99 &lt; 1 s even at peak.</li>
+    <li>Budget never exceeded, not even by ¥1.</li>
+    <li>Payments must work even if the campaign system fails.</li>
+  </ul></div>
+</div>
+
+<h2>2. Estimates and what they tell us</h2>
+<ul>
+  <li>60,000 payments/s × ~4 ledger postings = 240,000 posting writes/s. Needs a sharded ledger (e.g. 32–64 shards).</li>
+  <li>Budget ¥1B ÷ average cashback ¥300 ≈ 3.3M rewarded payments. At 60,000/s, the budget could run out in <b>under a minute</b>. The budget counter is the hottest key in the system.</li>
+  <li>Popular chains (convenience stores) receive thousands of payments/s into one merchant account: hot account.</li>
+</ul>
+
+<h2>3. Design overview</h2>
+<div class="flow">
+  <span class="n ext">User app / Till</span><span class="a"></span>
+  <span class="n">Edge + gateway<small>rate limit, shed</small></span><span class="a"></span>
+  <span class="n">Payment service</span><span class="a">sync</span>
+  <span class="n">Ledger shards</span>
+</div>
+<div class="flow">
+  <span class="n">Ledger outbox</span><span class="a">payment.succeeded</span>
+  <span class="n">Kafka</span><span class="a"></span>
+  <span class="n">Campaign service<small>eligibility, budget</small></span><span class="a">reward entry</span>
+  <span class="n">Ledger shards</span>
+</div>
+<p>The key decision: <b>the payment path doesn't wait for the campaign</b>. A payment succeeds on its own; the cashback is a separate, asynchronous, idempotent ledger entry triggered by the payment event. If the campaign service is slow or down, payments still work and rewards arrive a little later.</p>
+<div class="callout tip"><b>Interview tip</b><p>Say this decoupling out loud early. It answers the hardest part of the question ("payments must work even if the campaign fails") with one architectural choice.</p></div>
+
+<h2>4. Deep dives</h2>
+<h3>Deep dive 1: the budget counter</h3>
+<p>Options for enforcing a ¥1B global budget at tens of thousands of decrements per second:</p>
+<div class="tbl"><table>
+<tr><th>Option</th><th>Pros</th><th>Cons</th></tr>
+<tr><td>One DB row, conditional update</td><td>Exact, simple</td><td>One row lock: a few thousand updates/s at most. Too slow.</td></tr>
+<tr><td>Redis <code>DECRBY</code> with a Lua check</td><td>~100k ops/s on one node</td><td>Redis failover can lose recent decrements → risk of overspend unless backed by a durable record</td></tr>
+<tr><td><b>Pre-allocated budget slices</b></td><td>Scales linearly; no global hot key</td><td>A little budget may be stranded in slices near the end</td></tr>
+</table></div>
+<p>Use slices: split the ¥1B into, say, 1,000 slices of ¥1M. Each campaign worker (or each Kafka partition) leases a slice and spends from it locally with a durable, per-slice counter (a row in its own shard). When a slice runs out, the worker leases another. When no slices are left, the campaign is over. At the end, unused remainders are released back and swept up by remaining workers. The total can never exceed the sum of slices, so the budget can't be overspent.</p>
+<pre><code class="js" data-run>// Budget slices: a global cap enforced without one hot counter.
+class BudgetPool {
+  constructor(total, sliceSize) { this.remaining = total; this.sliceSize = sliceSize; this.leased = 0; }
+  lease() {                                   // in production: one atomic UPDATE on the campaign row
+    if (this.remaining &lt;= 0) return 0;
+    const s = Math.min(this.sliceSize, this.remaining);
+    this.remaining -= s; this.leased++;
+    return s;
+  }
+  giveBack(amount) { this.remaining += amount; }
+}
+
+class CampaignWorker {
+  constructor(pool) { this.pool = pool; this.slice = 0; this.paid = 0; }
+  reward(desired) {
+    if (this.slice &lt; desired) this.slice += this.pool.lease();     // top up the local slice
+    const amount = Math.min(desired, this.slice);                  // partial reward if budget nearly gone
+    this.slice -= amount; this.paid += amount;
+    return amount;
+  }
+}
+
+const pool = new BudgetPool(1_000_000, 10_000);     // ¥1M budget in ¥10k slices (scaled down)
+const workers = Array.from({ length: 8 }, () => new CampaignWorker(pool));
+let seed = 11; const rand = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+let rewarded = 0, payments = 0;
+while (true) {
+  payments++;
+  const w = workers[Math.floor(rand() * workers.length)];
+  const desired = Math.min(1000, Math.floor((500 + rand() * 4000) * 0.2));   // 20% back, max ¥1,000
+  const got = w.reward(desired);
+  if (got === 0 &amp;&amp; pool.remaining === 0 &amp;&amp; workers.every((x) => x.slice === 0)) break;
+  rewarded += got;
+}
+console.log("payments processed:", payments.toLocaleString(), "| slices leased:", pool.leased);
+console.log("total cashback paid: ¥" + rewarded.toLocaleString(), "| budget ¥1,000,000 | overspent:", rewarded > 1_000_000);</code></pre>
+
+<h3>Deep dive 2: per-user cap and idempotency</h3>
+<ul>
+  <li>Per-user cap (¥1,000): a per-user campaign row, updated with a conditional update in the user's shard: <code>SET used = used + $x WHERE used + $x &lt;= 1000</code>. Users don't share rows, so there's no hot spot.</li>
+  <li>Every reward has the id <code>campaign_id + payment_id</code> and a unique constraint on its ledger entry: a redelivered event can't pay cashback twice.</li>
+  <li>If a payment is refunded, the reward is clawed back by a reversal entry (and may take the user's balance negative only in the non-withdrawable points account, by policy).</li>
+</ul>
+
+<h3>Deep dive 3: the payment path at 60,000/s</h3>
+<ul>
+  <li><b>Pre-scale</b> stateless services and confirm ledger shard headroom before noon. Autoscaling is too slow for a step change at a known time.</li>
+  <li><b>Hot merchant accounts</b>: credit large chains into N sub-accounts (by hash of payment id) and sum them for display and settlement.</li>
+  <li><b>Dynamic QR orders</b> are created by tills; store them in a fast key-value store with a short TTL (e.g. 10 minutes). The payment consumes the order exactly once (conditional delete or status update).</li>
+  <li><b>Consumer-presented tokens</b>: one-time tokens in Redis, looked up and deleted atomically (<code>GETDEL</code>) when the till scans them, so a token can't be used twice.</li>
+  <li><b>Load shedding</b>: at the gateway, prioritise payment confirmations over browsing, campaign banners and history. Return cached campaign info.</li>
+  <li><b>Queue in front of slow partners</b>: if a merchant's till system receives webhooks slowly, confirmation for the till can be pulled by the till (polling the order status) so we're not blocked on them.</li>
+</ul>
+
+<h3>Deep dive 4: showing the cashback immediately</h3>
+<p>The user expects "You got ¥300 back" on the success screen, but the reward is asynchronous. The payment service can call the campaign service with a short timeout (100 ms) to get an <b>estimated</b> reward for display, while the authoritative reward is still posted from the event. If the estimate isn't available, show "Cashback will be added shortly". Never let this call block or fail the payment.</p>
+
+<h2>5. Failure modes</h2>
+<div class="tbl"><table>
+<tr><th>Failure</th><th>Effect</th><th>Handling</th></tr>
+<tr><td>Campaign service down</td><td>Rewards delayed</td><td>Events wait in Kafka; rewards posted on recovery; payments unaffected</td></tr>
+<tr><td>Kafka consumer lag grows</td><td>Rewards delayed minutes</td><td>Scale consumers to partition count; alert on lag; app shows "pending cashback"</td></tr>
+<tr><td>Budget exhausted</td><td>No more rewards</td><td>Campaign flagged ended; banner updated from cache; users see "campaign ended" on success screen</td></tr>
+<tr><td>Fraud: self-dealing (user pays own fake shop)</td><td>Budget drained</td><td>Exclude new/flagged merchants, per-merchant reward caps, velocity rules, delayed clawback</td></tr>
+</table></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why make cashback asynchronous instead of part of the payment transaction?</summary><div>It keeps the payment path fast and independent: if the campaign system fails or slows under load, payments still succeed and rewards follow later. It also moves the hottest contention (the budget) off the payment path.</div></details>
+<details class="q"><summary>How can budget slices guarantee the budget is never exceeded?</summary><div>Budget can only be spent from slices, and slices are leased atomically from the pool until the pool is empty. The sum of all slices equals the total budget, so total spend can't exceed it.</div></details>
+<details class="q"><summary>A Kafka event for a payment is delivered twice. Why doesn't the user get double cashback?</summary><div>The reward's ledger entry is keyed by campaign id + payment id with a unique constraint, and the per-user cap update is part of the same idempotent operation, so the second delivery does nothing.</div></details>
+</section>

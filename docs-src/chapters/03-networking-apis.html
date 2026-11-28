@@ -1,0 +1,172 @@
+<!-- {"title":"Networking and API design","part":"Building blocks","summary":"How a request reaches your servers, which protocol to choose, and how to design APIs that are safe for money.","minutes":30} -->
+
+<p>Every design starts with a client sending a request. Knowing what happens on the way, and choosing the right style of API, lets you reason about latency, failure and security from the first box you draw.</p>
+
+<h2>What happens when an app calls your API</h2>
+<ol class="seq">
+  <li><span class="who">DNS</span><span>The app resolves <code>api.example.com</code> to an IP address. Results are cached by the OS and resolvers for the record's TTL.</span></li>
+  <li><span class="who">TCP</span><span>The client opens a connection with a three-way handshake (one round trip).</span></li>
+  <li><span class="who">TLS</span><span>Client and server agree on keys and verify the server certificate (one more round trip with TLS 1.3).</span></li>
+  <li><span class="who">HTTP</span><span>The request goes to a load balancer, which forwards it to one of your servers.</span></li>
+  <li><span class="who">Server</span><span>Your code runs, talks to databases and other services, and returns a response.</span></li>
+</ol>
+<p>Steps 2 and 3 cost about two round trips before any data moves. That's why clients keep connections open and reuse them (keep-alive, HTTP/2), and why a server far from the user feels slow even when the code is fast.</p>
+
+<h3>DNS in system design</h3>
+<ul>
+  <li><b>TTL</b> controls how long clients cache the answer. Low TTLs (30–60 s) let you fail over quickly; high TTLs reduce DNS load.</li>
+  <li><b>GeoDNS</b> returns different IPs depending on where the user is, sending them to the nearest region.</li>
+  <li><b>Failover</b>: health-checked DNS stops returning a region's IP when it is down. Clients with cached answers keep trying the old IP until the TTL expires.</li>
+</ul>
+
+<h3>TCP vs UDP</h3>
+<div class="grid2">
+  <div class="box"><h4>TCP</h4><p>Reliable, ordered delivery with retransmission. Used by HTTP/1.1, HTTP/2, databases and almost every API. Choose it by default.</p></div>
+  <div class="box"><h4>UDP</h4><p>No delivery or ordering guarantees, no handshake. Used for DNS, video calls, games and HTTP/3 (QUIC builds its own reliability on top of UDP).</p></div>
+</div>
+
+<h3>HTTP versions</h3>
+<div class="tbl"><table>
+<tr><th>Version</th><th>Key property</th><th>Why it matters</th></tr>
+<tr><td>HTTP/1.1</td><td>One request at a time per connection</td><td>Browsers open several connections to work around it.</td></tr>
+<tr><td>HTTP/2</td><td>Many requests multiplexed over one TCP connection; binary; header compression</td><td>Fewer connections, lower latency. gRPC runs on it.</td></tr>
+<tr><td>HTTP/3</td><td>Runs over QUIC (UDP)</td><td>Faster connection setup, no head-of-line blocking when packets drop. Good on mobile networks.</td></tr>
+</table></div>
+
+<h2>Choosing an API style</h2>
+<div class="tbl"><table>
+<tr><th>Style</th><th>Good for</th><th>Watch out for</th></tr>
+<tr><td><b>REST</b> (JSON over HTTP)</td><td>Public and mobile APIs. Easy to cache, debug and document.</td><td>Over-fetching; many round trips for complex screens.</td></tr>
+<tr><td><b>gRPC</b> (Protobuf over HTTP/2)</td><td>Service-to-service calls. Typed contracts, fast, supports streaming.</td><td>Harder to call from browsers; needs a gateway for public clients.</td></tr>
+<tr><td><b>GraphQL</b></td><td>Apps with many different screens needing different data shapes.</td><td>Caching is harder; one query can be expensive. Needs query cost limits.</td></tr>
+<tr><td><b>Webhooks</b></td><td>Telling a partner something happened (payment succeeded).</td><td>Delivery is at-least-once; receivers must verify signatures and handle duplicates.</td></tr>
+</table></div>
+<div class="callout tip"><b>Interview tip</b><p>A common, defensible answer: REST for mobile and partner APIs, gRPC between internal services, events on a message bus for anything that doesn't need an immediate answer.</p></div>
+
+<h2>Real-time updates: polling, SSE, WebSocket</h2>
+<div class="tbl"><table>
+<tr><th>Technique</th><th>How it works</th><th>Use when</th></tr>
+<tr><td>Short polling</td><td>Client asks every N seconds.</td><td>Simple status checks with low frequency.</td></tr>
+<tr><td>Long polling</td><td>Server holds the request open until there's news or a timeout.</td><td>Fallback when other options are blocked.</td></tr>
+<tr><td>Server-Sent Events</td><td>One long HTTP response streaming events from server to client.</td><td>One-way updates: payment status, price ticks, notifications.</td></tr>
+<tr><td>WebSocket</td><td>Full two-way connection.</td><td>Chat, collaborative editing, trading screens.</td></tr>
+</table></div>
+<p>A payment status screen usually only needs SSE or a short poll: the user waits a few seconds for "Payment complete". Keep WebSockets for genuinely two-way features, because long-lived connections make load balancing and deploys harder.</p>
+
+<h2>Designing APIs that move money</h2>
+<p>Payment APIs follow a few conventions that you should use in interviews and in real work.</p>
+
+<h3>1. Every write takes an idempotency key</h3>
+<p>The client generates a unique key per logical operation and sends it in a header. If the request is retried, the server returns the original result instead of executing it again. Chapter 14 covers the implementation.</p>
+<pre class="plain">POST /v1/payments
+Idempotency-Key: 01J9ZQ3K8V6R5W2X1Y0T4N7M3B
+Content-Type: application/json
+
+{ "amount": { "value": "1500", "currency": "JPY" }, "merchantId": "m_123", "source": "wallet" }</pre>
+
+<h3>2. Money is never a float</h3>
+<p>Send amounts as an integer in minor units (cents, yen) or as a decimal string, always with an ISO 4217 currency code. <code>0.1 + 0.2</code> is <code>0.30000000000000004</code> in JavaScript. Chapter 12 explains this.</p>
+
+<h3>3. Long operations return 202 and a status resource</h3>
+<p>Bank transfers can take seconds to days. Don't hold the HTTP request open. Accept the work, return its id, and let the client poll or receive a webhook.</p>
+<pre class="plain">POST /v1/payouts            → 202 Accepted  { "id": "po_77", "status": "PENDING" }
+GET  /v1/payouts/po_77      → 200 OK        { "id": "po_77", "status": "SETTLED" }</pre>
+
+<h3>4. Status codes and errors that clients can act on</h3>
+<div class="tbl"><table>
+<tr><th>Code</th><th>Meaning in a payment API</th></tr>
+<tr><td>200 / 201</td><td>Done / created.</td></tr>
+<tr><td>202</td><td>Accepted, still processing.</td></tr>
+<tr><td>400</td><td>Malformed request. Don't retry.</td></tr>
+<tr><td>401 / 403</td><td>Not authenticated / not allowed.</td></tr>
+<tr><td>409</td><td>Conflict: same idempotency key with a different body, or a request already in progress.</td></tr>
+<tr><td>422</td><td>Valid request but business rule failed: insufficient funds, limit exceeded.</td></tr>
+<tr><td>429</td><td>Rate limited. Retry after the <code>Retry-After</code> header.</td></tr>
+<tr><td>500 / 502 / 503 / 504</td><td>Server or upstream failure. Safe to retry <b>only</b> with the same idempotency key.</td></tr>
+</table></div>
+<p>Return a stable machine-readable error code as well as a message: <code>{ "error": { "code": "INSUFFICIENT_FUNDS", "message": "…" } }</code>. Clients branch on the code, never on the message text.</p>
+
+<h3>5. Cursor pagination for history</h3>
+<p>Offset pagination (<code>?page=500</code>) gets slower as the offset grows and skips or repeats rows when new transactions arrive. Cursor pagination says "give me the next 50 after this item", which uses an index and stays correct while data changes.</p>
+<pre><code class="js" data-run>// Cursor pagination over a list sorted by (createdAt desc, id desc).
+// The cursor is opaque to clients: base64 of the last item's sort key.
+const encode = (obj) => btoa(JSON.stringify(obj));
+const decode = (s) => JSON.parse(atob(s));
+
+const txns = Array.from({ length: 7 }, (_, i) => ({
+  id: "tx_" + (100 + i),
+  createdAt: 1_700_000_000 + Math.floor(i / 2) * 60, // some share a timestamp
+  amount: (i + 1) * 500,
+})).sort((a, b) => b.createdAt - a.createdAt || (b.id > a.id ? 1 : -1));
+
+function listTransactions({ limit, cursor }) {
+  let rows = txns;
+  if (cursor) {
+    const c = decode(cursor);
+    // Equivalent SQL: WHERE (created_at, id) &lt; ($1, $2) ORDER BY created_at DESC, id DESC LIMIT $3
+    rows = rows.filter((t) => t.createdAt &lt; c.createdAt || (t.createdAt === c.createdAt &amp;&amp; t.id &lt; c.id));
+  }
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  const hasMore = rows.length > limit;
+  return { data: page.map((t) => t.id), nextCursor: hasMore ? encode({ createdAt: last.createdAt, id: last.id }) : null };
+}
+
+let cursor = null, pageNo = 1;
+do {
+  const res = listTransactions({ limit: 3, cursor });
+  console.log("page", pageNo++, res.data, res.nextCursor ? "more…" : "end");
+  cursor = res.nextCursor;
+} while (cursor);</code></pre>
+
+<h3>6. Versioning</h3>
+<p>Put the major version in the path (<code>/v1/</code>) or a header. Additive changes (new optional fields) don't need a new version. Removing or renaming fields does. Payment partners integrate once and rarely update, so expect to support old versions for years.</p>
+
+<h2>Webhooks: telling partners what happened</h2>
+<p>When a payment succeeds you notify the merchant's server with a webhook. Three rules:</p>
+<ul>
+  <li><b>Sign every webhook</b> with an HMAC of the body using a secret shared with that merchant, plus a timestamp to stop replays.</li>
+  <li><b>Retry with backoff</b> until the merchant returns 2xx, for up to a day or so. Delivery is therefore at-least-once.</li>
+  <li><b>Include an event id</b> so the receiver can ignore duplicates.</li>
+</ul>
+<pre><code class="js" data-run>// Signing and verifying a webhook with HMAC-SHA256 (Web Crypto API: works in browsers and Node 18+).
+const enc = new TextEncoder();
+const toHex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+async function hmac(secret, message) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return toHex(await crypto.subtle.sign("HMAC", key, enc.encode(message)));
+}
+
+// Sender: sign "timestamp.body"
+const secret = "whsec_merchant_123";
+const body = JSON.stringify({ id: "evt_1", type: "payment.succeeded", paymentId: "pay_9", amount: { value: "1500", currency: "JPY" } });
+const timestamp = Math.floor(Date.now() / 1000);
+const signature = await hmac(secret, `${timestamp}.${body}`);
+const headers = { "X-Signature": `t=${timestamp},v1=${signature}` };
+
+// Receiver: recompute, compare in constant time, reject old timestamps
+function timingSafeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i &lt; a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+async function verify(rawBody, header, secret, toleranceSec = 300) {
+  const parts = Object.fromEntries(header.split(",").map((p) => p.split("=")));
+  if (Math.abs(Date.now() / 1000 - Number(parts.t)) > toleranceSec) return false; // replay protection
+  const expected = await hmac(secret, `${parts.t}.${rawBody}`);
+  return timingSafeEqual(expected, parts.v1);
+}
+
+console.log("valid webhook:   ", await verify(body, headers["X-Signature"], secret));
+console.log("tampered amount: ", await verify(body.replace("1500", "150000"), headers["X-Signature"], secret));</code></pre>
+<div class="callout warn"><b>Pitfall</b><p>Verify the signature against the <b>raw</b> request body bytes. If your framework parses JSON and you re-serialise it, key order or whitespace can change and valid signatures will fail.</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why does a client in Jakarta calling a server in Tokyo feel slow even if the server responds in 5 ms?</summary><div>Each round trip is roughly 70–100 ms, and a new HTTPS connection needs about two round trips (TCP + TLS) before the request is even sent. Connection reuse, edge termination and regional deployment reduce this.</div></details>
+<details class="q"><summary>A payment request times out on the client. Is it safe to retry?</summary><div>Only if the request carries an idempotency key and the server implements it. Without one, the first request may have succeeded and a retry would charge the user twice.</div></details>
+<details class="q"><summary>Why is cursor pagination better than offset pagination for transaction history?</summary><div>It uses an index seek instead of scanning and skipping rows, so it stays fast deep into history, and it doesn't skip or duplicate rows when new transactions are inserted while the user scrolls.</div></details>
+<details class="q"><summary>What three things make webhooks safe for the receiver?</summary><div>A signature over the raw body (HMAC with a shared secret), a timestamp checked against a tolerance window to stop replays, and an event id so duplicate deliveries can be ignored.</div></details>
+</section>

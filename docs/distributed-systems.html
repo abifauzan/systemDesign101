@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Distributed systems essentials · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="distributed-systems">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="distributed-systems.html" data-slug="distributed-systems" aria-current="page"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 09 · Building blocks · about 35 min</div>
+  <h1>Distributed systems essentials</h1>
+  <p class="lede">CAP and PACELC, consistency models, quorums, consensus, clocks, unique IDs and distributed locks: what you need to reason about correctness across machines.</p>
+  
+
+<p>Once data lives on more than one machine, the network can delay, drop or reorder messages, machines can pause or crash, and clocks disagree. This chapter gives you the vocabulary and the few core results you need to argue that a design is correct.</p>
+
+<h2 id="the-fallacies-to-remember">The fallacies to remember</h2>
+<p>These are the assumptions that break distributed systems: the network is reliable; latency is zero; bandwidth is infinite; the network is secure; topology doesn't change; there is one administrator; transport cost is zero; the network is homogeneous. Every design should say what happens when the first two are false.</p>
+
+<h2 id="cap-and-pacelc">CAP and PACELC</h2>
+<p><b>CAP</b>: when a network partition happens (P), a system must choose between <b>consistency</b> (every read sees the latest write, or gets an error) and <b>availability</b> (every request gets a non-error answer, possibly stale). You can't have both during the partition.</p>
+<p><b>PACELC</b> adds the normal case: if there's a Partition, choose A or C; <b>Else</b>, choose <b>L</b>atency or <b>C</b>onsistency. Strong consistency costs latency even when nothing is broken, because replicas must coordinate.</p>
+<div class="tbl"><table>
+<tr><th>System</th><th>Partition</th><th>Normal</th></tr>
+<tr><td>Single-primary PostgreSQL with sync replica</td><td>C (writes stop if the primary is cut off)</td><td>C</td></tr>
+<tr><td>Spanner, CockroachDB</td><td>C</td><td>C (pays latency for consensus)</td></tr>
+<tr><td>Cassandra, DynamoDB (default)</td><td>A</td><td>L</td></tr>
+</table></div>
+<div class="callout bank"><b>In banking and payments</b><p>Money movement chooses <b>C</b>: it is better to reject a payment than to approve one that overdraws an account in two regions. But not every part of the system needs that. Transaction history display, notifications and analytics can choose A. A strong answer splits the system: "the ledger is CP; everything around it is AP."</p></div>
+
+<h2 id="consistency-models">Consistency models</h2>
+<div class="tbl"><table>
+<tr><th>Model</th><th>Guarantee</th><th>Example need</th></tr>
+<tr><td>Linearizable (strong)</td><td>Behaves like a single copy; once a write completes, every later read sees it</td><td>Balance checks, unique username claims, locks</td></tr>
+<tr><td>Sequential</td><td>Everyone sees operations in the same order, not necessarily real-time</td><td>Replicated logs</td></tr>
+<tr><td>Causal</td><td>If A caused B, everyone sees A before B</td><td>A refund never appears before its payment</td></tr>
+<tr><td>Read-your-writes</td><td>A user always sees their own writes</td><td>"I just paid, where's my payment?"</td></tr>
+<tr><td>Monotonic reads</td><td>A user never sees data go backwards in time</td><td>Balance shouldn't jump back to an older value on refresh</td></tr>
+<tr><td>Eventual</td><td>If writes stop, replicas converge</td><td>Analytics counts, search indexes</td></tr>
+</table></div>
+
+<h2 id="quorums">Quorums</h2>
+<p>With N replicas, a write waits for W acknowledgements and a read asks R replicas. If <b>W + R &gt; N</b>, every read overlaps at least one replica with the latest write.</p>
+<pre><code class="js" data-run>// With N replicas, check which (W, R) settings guarantee a read sees the latest write.
+const N = 3;
+for (let W = 1; W &lt;= N; W++) {
+  for (let R = 1; R &lt;= N; R++) {
+    const overlap = W + R > N;
+    const tolerates = `writes survive ${N - W} down, reads survive ${N - R} down`;
+    console.log(`W=${W} R=${R}  ${overlap ? "consistent " : "may be stale"}  ${tolerates}`);
+  }
+}
+// Common choice: N=3, W=2, R=2: consistent and tolerates one replica being down.</code></pre>
+
+<h2 id="consensus-agreeing-on-one-value">Consensus: agreeing on one value</h2>
+<p>Consensus algorithms (Raft, Paxos) let a group of nodes agree on a sequence of values even when some crash. A majority (quorum) must agree, so 3 nodes tolerate 1 failure, 5 tolerate 2.</p>
+<ol class="seq">
+  <li><span class="who">Leader election</span><span>Nodes vote; a candidate with a majority becomes leader for a numbered term.</span></li>
+  <li><span class="who">Log replication</span><span>The leader appends each command to its log and sends it to followers.</span></li>
+  <li><span class="who">Commit</span><span>Once a majority has stored it, the entry is committed and applied.</span></li>
+  <li><span class="who">Failover</span><span>If the leader goes silent, a new election happens in a higher term; the old leader's later messages are rejected.</span></li>
+</ol>
+<p>You rarely implement Raft. You use systems built on it: etcd and ZooKeeper (configuration, leader election, locks), CockroachDB and TiDB (each data range is a Raft group), Kafka's KRaft controller. In an interview it's enough to say "this needs consensus, so I'll use etcd" and explain why a majority is required.</p>
+
+<h2 id="time-and-clocks">Time and clocks</h2>
+<ul>
+  <li><b>Wall clocks disagree.</b> NTP keeps servers within milliseconds, but clocks can jump backwards, and a VM can pause for seconds. Never use timestamps from different machines to decide which write came last when money is involved.</li>
+  <li><b>Monotonic clocks</b> (<code>performance.now()</code>, <code>process.hrtime</code>) only go forward. Use them for timeouts and durations.</li>
+  <li><b>Logical clocks</b> order events by causality instead of time. A Lamport clock is a counter: increment it on each event, and on receiving a message set it to <code>max(local, received) + 1</code>.</li>
+  <li><b>Business time vs system time</b>: a payment has a business date (the banking day it belongs to) that is decided by rules and cut-off times, not by the server clock. Store both.</li>
+</ul>
+
+<h2 id="unique-ids">Unique IDs</h2>
+<div class="tbl"><table>
+<tr><th>Scheme</th><th>Size</th><th>Sortable by time</th><th>Notes</th></tr>
+<tr><td>Auto-increment</td><td>64-bit</td><td>Yes</td><td>Needs one central database; leaks business volume to anyone who sees two ids</td></tr>
+<tr><td>UUID v4</td><td>128-bit</td><td>No</td><td>Random; inserts land all over a B-tree index, slowing writes</td></tr>
+<tr><td>UUID v7 / ULID</td><td>128-bit</td><td>Yes</td><td>Timestamp prefix + random; index-friendly. Good default for payment ids and idempotency keys</td></tr>
+<tr><td>Snowflake</td><td>64-bit</td><td>Yes</td><td>Timestamp + machine id + sequence; fits in a BIGINT column</td></tr>
+</table></div>
+<pre><code class="js" data-run>// Snowflake-style 64-bit IDs: 41 bits time | 10 bits machine | 12 bits sequence.
+// Uses BigInt because the result is larger than Number.MAX_SAFE_INTEGER.
+class Snowflake {
+  constructor(machineId, epoch = 1_704_067_200_000n /* 2024-01-01 */) {
+    if (machineId &lt; 0 || machineId > 1023) throw new Error("machineId must be 0..1023");
+    this.machineId = BigInt(machineId);
+    this.epoch = epoch;
+    this.lastMs = -1n;
+    this.seq = 0n;
+  }
+  next() {
+    let now = BigInt(Date.now());
+    if (now &lt; this.lastMs) throw new Error("clock moved backwards; refuse to generate IDs");
+    if (now === this.lastMs) {
+      this.seq = (this.seq + 1n) &amp; 4095n;
+      if (this.seq === 0n) { while (now &lt;= this.lastMs) now = BigInt(Date.now()); } // 4096 used: wait for next ms
+    } else this.seq = 0n;
+    this.lastMs = now;
+    return ((now - this.epoch) &lt;&lt; 22n) | (this.machineId &lt;&lt; 12n) | this.seq;
+  }
+  static parse(id, epoch = 1_704_067_200_000n) {
+    return {
+      time: new Date(Number((id >> 22n) + epoch)).toISOString(),
+      machine: Number((id >> 12n) &amp; 1023n),
+      seq: Number(id &amp; 4095n),
+    };
+  }
+}
+
+const gen = new Snowflake(17);
+const ids = Array.from({ length: 5 }, () => gen.next());
+ids.forEach((id) => console.log(id.toString(), JSON.stringify(Snowflake.parse(id))));
+console.log("Sorted by time?", ids.every((id, i) => i === 0 || id > ids[i - 1]));
+console.log("Tip: send it to clients as a string; JSON numbers lose precision above 2^53.");</code></pre>
+
+<h2 id="distributed-locks-and-fencing-tokens">Distributed locks and fencing tokens</h2>
+<p>Sometimes only one worker may do a job: run the end-of-day settlement, process a given payout batch. A distributed lock (Redis <code>SET key value NX PX 30000</code>, etcd lease, ZooKeeper) gives one holder at a time, <b>with a timeout</b> so a crashed holder doesn't block forever.</p>
+<p>The trap: a holder pauses (garbage collection, network), its lock expires, another worker takes over, then the first one wakes up and keeps writing. Fix it with a <b>fencing token</b>: the lock service hands out an increasing number with each grant, and the storage layer rejects writes carrying a token older than one it has already seen.</p>
+<pre><code class="js" data-run>// Fencing tokens: storage rejects writes from a holder whose lock has been superseded.
+class LockService {
+  constructor() { this.token = 0; this.holder = null; this.expires = 0; }
+  acquire(who, ttlMs, now) {
+    if (this.holder &amp;&amp; now &lt; this.expires) return null;
+    this.holder = who; this.expires = now + ttlMs;
+    return ++this.token;                     // increases with every grant
+  }
+}
+class Storage {
+  constructor() { this.highestToken = 0; this.log = []; }
+  write(token, data) {
+    if (token &lt; this.highestToken) return `rejected "${data}" (token ${token} &lt; ${this.highestToken})`;
+    this.highestToken = token; this.log.push(data);
+    return `accepted "${data}" with token ${token}`;
+  }
+}
+
+const locks = new LockService(), store = new Storage();
+const t1 = locks.acquire("worker-A", 1000, 0);        // A gets token 1
+// … A pauses for 2 seconds (GC), its lock expires …
+const t2 = locks.acquire("worker-B", 1000, 2000);     // B gets token 2
+console.log(store.write(t2, "B: settle batch 42"));
+console.log(store.write(t1, "A: settle batch 42"));   // A wakes up: rejected</code></pre>
+<div class="callout warn"><b>Pitfall</b><p>A Redis lock alone is a performance optimisation, not a correctness guarantee. For anything involving money, also make the operation itself idempotent or protected by a database constraint, so that two workers running at once can't both succeed.</p></div>
+
+<h2 id="multi-region-for-money">Multi-region for money</h2>
+<p>The pattern most payment companies use: each account has one <b>home region</b> that is the only place its balance is written. Other regions forward writes to the home region and can serve stale reads. If a region fails, its accounts are failed over to another region after the replication stream has been applied, which takes minutes, not milliseconds. Active-active writes to the same account in two regions is avoided, because it needs either consensus on every write (slow, like Spanner) or conflict resolution (unacceptable for balances).</p>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>During a network partition, should a wallet's balance service choose availability or consistency?</summary><div>Consistency. Rejecting or delaying payments is recoverable; approving payments against a balance another region is also spending is not. Read-only and non-money features can stay available.</div></details>
+<details class="q"><summary>N = 5 replicas. Which W and R give consistent reads while tolerating 2 failed replicas for both reads and writes?</summary><div>W = 3, R = 3. W + R = 6 > 5, and each operation needs only 3 of 5 replicas.</div></details>
+<details class="q"><summary>Why are UUID v7 or ULID better than UUID v4 as primary keys in a busy payments table?</summary><div>They start with a timestamp, so new rows are inserted at the end of the B-tree index instead of at random places. That means fewer page splits, better cache use and faster inserts. They also sort roughly by creation time.</div></details>
+<details class="q"><summary>What problem does a fencing token solve?</summary><div>A lock holder that pauses past its lease may wake up and write after another holder has taken over. The storage layer rejects writes with a token lower than the highest it has seen, so the stale holder can't corrupt data.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="distributed-systems">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="messaging.html"><small>Previous</small>Queues, streams and events</a>
+    <a class="pager-next" href="reliability.html"><small>Next</small>Reliability patterns</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#the-fallacies-to-remember">The fallacies to remember</a><a class="toc-l2" href="#cap-and-pacelc">CAP and PACELC</a><a class="toc-l2" href="#consistency-models">Consistency models</a><a class="toc-l2" href="#quorums">Quorums</a><a class="toc-l2" href="#consensus-agreeing-on-one-value">Consensus: agreeing on one value</a><a class="toc-l2" href="#time-and-clocks">Time and clocks</a><a class="toc-l2" href="#unique-ids">Unique IDs</a><a class="toc-l2" href="#distributed-locks-and-fencing-tokens">Distributed locks and fencing tokens</a><a class="toc-l2" href="#multi-region-for-money">Multi-region for money</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

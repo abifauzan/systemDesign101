@@ -1,0 +1,170 @@
+<!-- {"title":"Representing money in code","part":"Finance and banking","summary":"Why floats lose money, how to store amounts and currencies, rounding rules, splitting without losing a yen, and FX conversion in JavaScript.","minutes":30} -->
+
+<p>A surprising number of payment bugs come from storing money the wrong way. This chapter shows the rules every fintech codebase follows and builds a small, correct <code>Money</code> type in JavaScript.</p>
+
+<h2>Why you never use floating point</h2>
+<pre><code class="js" data-run>console.log(0.1 + 0.2);                      // not 0.3
+console.log(1.15 * 100);                     // not 115
+console.log((1.005).toFixed(2));             // "1.00", not "1.01"
+let total = 0;
+for (let i = 0; i &lt; 1_000_000; i++) total += 0.01;   // a million 1-cent fees
+console.log(total, "should be", 10000);
+console.log(Number.MAX_SAFE_INTEGER, "= largest integer a JS number holds exactly");</code></pre>
+<p>Binary floating point can't represent most decimal fractions exactly, so tiny errors appear and add up. In a ledger, an error of 0.000001 still breaks the rule that debits must equal credits.</p>
+
+<h2>The rules</h2>
+<ol>
+  <li><b>Store integers in minor units</b>: ¥1,500 is <code>1500</code>; $12.34 is <code>1234</code> cents; Rp 25.000 is <code>2500000</code> in sen (ISO 4217 gives IDR two decimal places, even though they're never used in practice; some systems store IDR with 0 decimals by agreement, so document your choice).</li>
+  <li><b>Always keep the currency next to the amount.</b> An amount without a currency is a bug waiting to happen.</li>
+  <li><b>Know each currency's exponent</b> (minor units): JPY 0, KRW 0, USD 2, EUR 2, IDR 2, BHD and KWD 3.</li>
+  <li><b>In JavaScript, use <code>BigInt</code></b> for amounts that could exceed 2<sup>53</sup> (about 9 × 10<sup>15</sup>), such as totals in IDR or interest calculations with extra precision. For single payments a safe integer Number is fine, but BigInt removes the question.</li>
+  <li><b>In JSON, send amounts as strings</b> (<code>"1500"</code>) so no client parses them into floats.</li>
+  <li><b>In SQL, use <code>BIGINT</code> for minor units</b> or <code>NUMERIC(20, 4)</code> for amounts that need fractions of a minor unit (FX, interest accruals). Never <code>FLOAT</code> or <code>REAL</code>.</li>
+</ol>
+
+<h2>Rounding</h2>
+<p>When you calculate a fee, interest or a converted amount you get fractions and must round. The rounding rule is a business decision: write it down and use it consistently.</p>
+<div class="tbl"><table>
+<tr><th>Mode</th><th>2.5 →</th><th>3.5 →</th><th>−2.5 →</th><th>Used for</th></tr>
+<tr><td>Half up (away from zero)</td><td>3</td><td>4</td><td>−3</td><td>Most retail pricing, what people expect</td></tr>
+<tr><td>Half even (banker's)</td><td>2</td><td>4</td><td>−2</td><td>Accounting and interest; no upward bias over many operations</td></tr>
+<tr><td>Floor / down</td><td>2</td><td>3</td><td>−3 / −2</td><td>Often for amounts paid <i>to</i> customers (cashback), where policy says never round up</td></tr>
+<tr><td>Ceiling / up</td><td>3</td><td>4</td><td>−2 / −3</td><td>Sometimes fees charged</td></tr>
+</table></div>
+<p>Japan's consumption tax rounding at the line or invoice level, for example, is set by rules and the merchant's policy. In an interview, saying "rounding mode is a configurable, explicit business rule, and we store the unrounded calculation for audit" is a strong answer.</p>
+
+<h2>Splitting without losing money</h2>
+<p>Split ¥1,000 between three people: 333 + 333 + 333 = 999. One yen has vanished. Splits must <b>allocate</b> the remainder so the parts always sum to the whole. The same applies to splitting a fee between partners or a refund across several items.</p>
+
+<h2>A Money type in JavaScript</h2>
+<pre><code class="js" data-run>const EXPONENT = { JPY: 0, KRW: 0, USD: 2, EUR: 2, SGD: 2, IDR: 2, KWD: 3 };
+
+class Money {
+  // amount: BigInt in minor units (yen, cents, sen)
+  constructor(amount, currency) {
+    if (typeof amount !== "bigint") throw new TypeError("amount must be a BigInt in minor units");
+    if (!(currency in EXPONENT)) throw new Error("unknown currency " + currency);
+    this.amount = amount; this.currency = currency;
+    Object.freeze(this);
+  }
+  // Parse a decimal string like "12.34" safely (no floats involved)
+  static of(decimalString, currency) {
+    const exp = EXPONENT[currency];
+    const m = /^(-)?(\d+)(?:\.(\d+))?$/.exec(String(decimalString));
+    if (!m) throw new Error("bad amount " + decimalString);
+    const [, sign, whole, frac = ""] = m;
+    if (frac.length > exp) throw new Error(`${currency} allows ${exp} decimals, got "${decimalString}"`);
+    const minor = BigInt(whole + frac.padEnd(exp, "0"));
+    return new Money(sign ? -minor : minor, currency);
+  }
+  check(o) { if (o.currency !== this.currency) throw new Error(`currency mismatch ${this.currency} vs ${o.currency}`); }
+  add(o) { this.check(o); return new Money(this.amount + o.amount, this.currency); }
+  sub(o) { this.check(o); return new Money(this.amount - o.amount, this.currency); }
+  isNegative() { return this.amount &lt; 0n; }
+
+  // Multiply by a decimal rate given as a string ("0.0325" for 3.25%) with explicit rounding
+  multiply(rateString, mode = "HALF_EVEN") {
+    const [w, f = ""] = rateString.split(".");
+    const scale = 10n ** BigInt(f.length);
+    const rate = BigInt(w + f);                       // rate * scale as an integer
+    return new Money(divRound(this.amount * rate, scale, mode), this.currency);
+  }
+
+  // Split by ratios so that parts always sum to the original (largest remainder method)
+  allocate(ratios) {
+    const total = ratios.reduce((a, b) => a + BigInt(b), 0n);
+    const parts = ratios.map((r) => (this.amount * BigInt(r)) / total);
+    let remainder = this.amount - parts.reduce((a, b) => a + b, 0n);
+    const order = ratios.map((r, i) => ({ i, rem: (this.amount * BigInt(r)) % total }))
+                        .sort((a, b) => (b.rem > a.rem ? 1 : b.rem &lt; a.rem ? -1 : a.i - b.i));
+    for (let k = 0; remainder > 0n; k++, remainder--) parts[order[k % order.length].i] += 1n;
+    return parts.map((p) => new Money(p, this.currency));
+  }
+
+  toString() {
+    const exp = EXPONENT[this.currency];
+    const neg = this.amount &lt; 0n, abs = neg ? -this.amount : this.amount;
+    const s = abs.toString().padStart(exp + 1, "0");
+    const whole = exp ? s.slice(0, -exp) : s, frac = exp ? "." + s.slice(-exp) : "";
+    return `${neg ? "-" : ""}${whole}${frac} ${this.currency}`;
+  }
+  toJSON() { return { value: this.toString().split(" ")[0], currency: this.currency }; }
+}
+
+// Integer division with an explicit rounding mode
+function divRound(n, d, mode) {
+  const q = n / d, r = n % d;                         // BigInt division truncates toward zero
+  if (r === 0n) return q;
+  const sign = (n &lt; 0n) !== (d &lt; 0n) ? -1n : 1n;
+  const twice = 2n * (r &lt; 0n ? -r : r), dd = d &lt; 0n ? -d : d;
+  switch (mode) {
+    case "FLOOR": return sign &lt; 0n ? q - 1n : q;
+    case "CEIL": return sign > 0n ? q + 1n : q;
+    case "HALF_UP": return twice >= dd ? q + sign : q;
+    case "HALF_EVEN": return twice > dd || (twice === dd &amp;&amp; q % 2n !== 0n) ? q + sign : q;
+    default: throw new Error("unknown rounding mode " + mode);
+  }
+}
+
+// --- Try it ---
+const price = Money.of("1500", "JPY");
+console.log("fee 3.25%, half even:", price.multiply("0.0325").toString());       // 48.75 → 49
+console.log("fee 3.25%, floor:    ", price.multiply("0.0325", "FLOOR").toString()); // 48
+
+console.log("split ¥1000 three ways:", Money.of("1000", "JPY").allocate([1, 1, 1]).map(String));
+console.log("split $100.00 70/20/10:", Money.of("100.00", "USD").allocate([70, 20, 10]).map(String));
+
+const a = Money.of("0.10", "USD"), b = Money.of("0.20", "USD");
+console.log("0.10 + 0.20 =", a.add(b).toString());
+console.log("as JSON:", JSON.stringify({ amount: a.add(b) }));
+try { price.add(a); } catch (e) { console.log("guard:", e.message); }
+try { Money.of("1500.5", "JPY"); } catch (e) { console.log("guard:", e.message); }</code></pre>
+
+<h2>Currency conversion (FX)</h2>
+<ul>
+  <li>Represent rates as decimal strings or scaled integers, never floats, with enough precision (6–10 significant digits).</li>
+  <li>Be clear about direction: "USD/JPY = 151.20" means 1 USD = 151.20 JPY.</li>
+  <li>The customer sees a <b>quote</b> with an id, a rate and an expiry (e.g. 30 seconds). When they confirm, you execute <b>at that quoted rate</b> and store the quote id, the rate and both amounts on the transaction.</li>
+  <li>The rate shown to customers includes your <b>spread</b> (margin) over the market rate. Record both, because finance needs the spread revenue.</li>
+</ul>
+<pre><code class="js" data-run>// Convert using a quoted rate held as a decimal string, rounding in the customer's favour (FLOOR on what they receive).
+const EXP = { USD: 2, JPY: 0, IDR: 2 };
+function convert(amountMinor, from, to, rateStr, mode = "FLOOR") {
+  const [w, f = ""] = rateStr.split(".");
+  const rateScaled = BigInt(w + f), rateScale = 10n ** BigInt(f.length);
+  // value_in_to_minor = amount_from_minor * rate * 10^(expTo - expFrom)
+  let num = amountMinor * rateScaled, den = rateScale;
+  const shift = EXP[to] - EXP[from];
+  if (shift >= 0) num *= 10n ** BigInt(shift); else den *= 10n ** BigInt(-shift);
+  const q = num / den;
+  return mode === "FLOOR" ? q : (num % den === 0n ? q : q + 1n);
+}
+
+const quote = { id: "q_7781", pair: "USD/JPY", market: "151.20", customerRate: "150.10", expiresAt: Date.now() + 30_000 };
+const usdCents = 2500n;                          // $25.00
+const jpy = convert(usdCents, "USD", "JPY", quote.customerRate);
+const jpyAtMarket = convert(usdCents, "USD", "JPY", quote.market);
+console.log(`$25.00 → ¥${jpy} at ${quote.customerRate} (quote ${quote.id})`);
+console.log(`spread revenue: ¥${jpyAtMarket - jpy}`);
+
+const idrSen = convert(1500n, "JPY", "IDR", "104.35");   // ¥1,500 → IDR in sen
+console.log(`¥1,500 → Rp ${(idrSen / 100n).toLocaleString("id-ID")}`);</code></pre>
+
+<h2>Displaying money</h2>
+<p>Use <code>Intl.NumberFormat</code> for display only, never for calculation. It knows each locale's symbols, separators and decimal places.</p>
+<pre><code class="js" data-run>const fmt = (value, currency, locale) => new Intl.NumberFormat(locale, { style: "currency", currency }).format(value);
+console.log(fmt(1500, "JPY", "ja-JP"));
+console.log(fmt(25000, "IDR", "id-ID"));
+console.log(fmt(1234.5, "USD", "en-US"));
+// For BigInt minor units, format the whole and fraction yourself, or pass a string (supported in modern engines):
+console.log(new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format("12345678901234.56"));</code></pre>
+
+<div class="callout warn"><b>Pitfall</b><p>Never parse money from a display string ("¥1,500") back into a value. Keep the integer and currency all the way through, and format only at the edge, in the user interface.</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>How would you store $19.99 and ¥1,500 in a database?</summary><div>As integers in minor units with a currency code: (1999, 'USD') and (1500, 'JPY'), in BIGINT columns. Never as floats.</div></details>
+<details class="q"><summary>Why does banker's rounding exist?</summary><div>Rounding halves always up adds a small upward bias that grows over millions of operations. Rounding halves to the nearest even number balances up and down, which matters for interest and accounting totals.</div></details>
+<details class="q"><summary>A ¥1,000 refund must be split across three items. How do you make sure the refunds add up?</summary><div>Use an allocation method (largest remainder): compute each share with integer division, then hand the leftover yen one by one to the items with the largest remainders, so the parts sum exactly to ¥1,000.</div></details>
+<details class="q"><summary>What must you store on a transaction that involved currency conversion?</summary><div>Both amounts and currencies, the exact rate applied, the quote id and time, and ideally the market rate (to calculate spread revenue). Never recompute later from a current rate.</div></details>
+</section>

@@ -1,0 +1,210 @@
+<!-- {"title":"Double-entry ledgers","part":"Finance and banking","summary":"The accounting model behind every bank and wallet, how to store it, and a working JavaScript ledger that can't create or lose money.","minutes":40} -->
+
+<p>The ledger is the heart of any system that holds money. Banks have used double-entry bookkeeping for about 500 years because it makes errors visible: if money appears or disappears, the books don't balance. If you can design a ledger confidently, most fintech design questions become variations on it.</p>
+
+<h2>The core idea</h2>
+<p>Every movement of money is recorded as a <b>journal entry</b> with at least two <b>postings</b> (lines). Each posting changes one account. Within an entry, <b>total debits equal total credits</b>. Money is never created or destroyed, only moved between accounts.</p>
+<div class="tbl"><table>
+<tr><th>Entry: Alice pays Coffee Stand ¥1,500</th><th class="num">Debit</th><th class="num">Credit</th></tr>
+<tr><td>Alice's wallet (liability)</td><td class="num">1,500</td><td class="num"></td></tr>
+<tr><td>Coffee Stand's wallet (liability)</td><td class="num"></td><td class="num">1,500</td></tr>
+<tr><td><b>Total</b></td><td class="num"><b>1,500</b></td><td class="num"><b>1,500</b></td></tr>
+</table></div>
+
+<h2>Account types and the direction rule</h2>
+<p>"Debit" and "credit" don't mean "minus" and "plus". Their effect depends on the account type:</p>
+<div class="tbl"><table>
+<tr><th>Type</th><th>What it is (for a wallet company)</th><th>Debit</th><th>Credit</th></tr>
+<tr><td>Asset</td><td>What the company has: cash in its bank accounts, money receivable from card acquirers</td><td>increases</td><td>decreases</td></tr>
+<tr><td>Liability</td><td>What the company owes: <b>every user's and merchant's wallet balance</b></td><td>decreases</td><td>increases</td></tr>
+<tr><td>Equity</td><td>Owners' stake</td><td>decreases</td><td>increases</td></tr>
+<tr><td>Revenue</td><td>Fees earned, FX spread</td><td>decreases</td><td>increases</td></tr>
+<tr><td>Expense</td><td>Bank fees paid, cashback given</td><td>increases</td><td>decreases</td></tr>
+</table></div>
+<div class="callout key"><b>Key idea</b><p>From the wallet company's point of view, a user's balance is money the company <b>owes</b> the user, so it's a <b>liability</b>. When the user's balance goes up, that liability is credited. The money the company really holds sits in its bank account, an <b>asset</b>. The accounting equation <b>Assets = Liabilities + Equity</b> then proves users' money is covered.</p></div>
+<p>Many engineering teams simplify with signed amounts: each posting has a positive (debit) or negative (credit) amount, and every entry must sum to zero. The account type then only decides how to <i>display</i> the balance. That's the approach in the code below.</p>
+
+<h2>Journal entries for common wallet events</h2>
+<div class="tbl"><table>
+<tr><th>Event</th><th>Debit</th><th>Credit</th></tr>
+<tr><td>User tops up ¥10,000 from bank (bank confirms money arrived)</td><td>Cash at bank (asset) 10,000</td><td>User wallet (liability) 10,000</td></tr>
+<tr><td>User pays merchant ¥1,500, merchant fee 2%</td><td>User wallet 1,500</td><td>Merchant wallet 1,470 · Fee revenue 30</td></tr>
+<tr><td>User sends ¥2,000 to a friend</td><td>User wallet 2,000</td><td>Friend wallet 2,000</td></tr>
+<tr><td>Cashback campaign gives user ¥100</td><td>Marketing expense 100</td><td>User wallet 100</td></tr>
+<tr><td>Merchant withdraws ¥50,000 to their bank (payout sent)</td><td>Merchant wallet 50,000</td><td>Cash at bank 50,000</td></tr>
+<tr><td>Refund of the ¥1,500 payment (fee returned too)</td><td>Merchant wallet 1,470 · Fee revenue 30</td><td>User wallet 1,500</td></tr>
+</table></div>
+
+<h3>Money in flight: clearing and suspense accounts</h3>
+<p>Bank top-ups and payouts aren't instant. Use intermediate accounts so every step balances:</p>
+<ol class="seq">
+  <li><span class="who">Payout requested</span><span>Debit merchant wallet, credit <code>payouts_in_flight</code>. The merchant can't spend it any more.</span></li>
+  <li><span class="who">Bank confirms sent</span><span>Debit <code>payouts_in_flight</code>, credit <code>cash_at_bank</code>.</span></li>
+  <li><span class="who">Bank rejects</span><span>Debit <code>payouts_in_flight</code>, credit merchant wallet: the money comes back.</span></li>
+</ol>
+<p>The balance of <code>payouts_in_flight</code> is always "money that has left wallets but not yet left our bank". If it grows, payouts are stuck. Unexplained money goes to a <b>suspense</b> account for investigation, never silently into a user's balance.</p>
+
+<h2>Storing a ledger</h2>
+<pre class="plain">accounts
+  id            BIGINT PRIMARY KEY
+  owner_type    TEXT      -- 'user', 'merchant', 'system'
+  owner_id      TEXT
+  type          TEXT      -- 'asset' | 'liability' | 'revenue' | 'expense' | 'equity'
+  currency      CHAR(3)
+  balance       BIGINT    -- cached, minor units; derived from postings
+  version       BIGINT    -- for optimistic locking
+  allow_negative BOOLEAN  -- false for user wallets
+
+journal_entries
+  id              UUID PRIMARY KEY          -- UUIDv7
+  idempotency_key TEXT UNIQUE               -- one entry per business event
+  type            TEXT                      -- 'payment', 'refund', 'topup', …
+  reference_id    TEXT                      -- payment id, payout id
+  effective_at    TIMESTAMPTZ               -- business time
+  created_at      TIMESTAMPTZ DEFAULT now() -- system time
+  reverses_id     UUID NULL                 -- set on reversal entries
+
+postings
+  id         BIGINT PRIMARY KEY
+  entry_id   UUID REFERENCES journal_entries
+  account_id BIGINT REFERENCES accounts
+  amount     BIGINT    -- positive = debit, negative = credit
+  currency   CHAR(3)
+  balance_after BIGINT -- running balance of the account after this posting</pre>
+
+<h3>The rules that make it trustworthy</h3>
+<ol>
+  <li><b>Postings in an entry sum to zero</b> per currency. Check it in code and again with a database trigger or deferred constraint.</li>
+  <li><b>Append-only</b>: never UPDATE or DELETE entries or postings. Mistakes are fixed with a new <b>reversal</b> entry that mirrors the wrong one, followed by a correct entry. The history shows exactly what happened and when it was fixed.</li>
+  <li><b>Write the entry and update balances in one database transaction</b>, locking the touched accounts in id order (chapter 07).</li>
+  <li><b>Enforce non-negative balances</b> for user wallets in the same transaction.</li>
+  <li><b>One entry per business event</b>: the idempotency key's unique constraint stops a payment being posted twice.</li>
+  <li><b>Same currency inside an entry</b>, unless it's an explicit FX entry using a per-currency FX clearing account.</li>
+</ol>
+
+<h3>Cached balance vs computed balance</h3>
+<p>You could compute a balance by summing all postings for the account, but that gets slow. Keep a cached <code>balance</code> on the account row, updated in the same transaction as the postings, and store <code>balance_after</code> on each posting. A nightly job recomputes balances from postings and alerts on any difference.</p>
+
+<h2>A working ledger in JavaScript</h2>
+<pre><code class="js" data-run>class LedgerError extends Error {}
+
+class Ledger {
+  constructor() {
+    this.accounts = new Map();     // id -> { id, type, currency, balance (BigInt), allowNegative }
+    this.entries = [];             // append-only
+    this.byKey = new Map();        // idempotency key -> entry
+  }
+  open(id, type, currency, { allowNegative = type !== "liability" } = {}) {
+    this.accounts.set(id, { id, type, currency, balance: 0n, allowNegative });
+  }
+  // postings: [{ account, amount: BigInt }], positive = debit, negative = credit
+  post({ key, type, postings, memo = "" }) {
+    if (this.byKey.has(key)) return { entry: this.byKey.get(key), duplicate: true }; // idempotent
+
+    // 1. Validate everything before changing anything (atomicity)
+    if (postings.length &lt; 2) throw new LedgerError("an entry needs at least two postings");
+    const sumByCcy = new Map();
+    for (const p of postings) {
+      const acct = this.accounts.get(p.account);
+      if (!acct) throw new LedgerError("unknown account " + p.account);
+      if (typeof p.amount !== "bigint" || p.amount === 0n) throw new LedgerError("amount must be a non-zero BigInt");
+      sumByCcy.set(acct.currency, (sumByCcy.get(acct.currency) || 0n) + p.amount);
+    }
+    for (const [ccy, sum] of sumByCcy) if (sum !== 0n) throw new LedgerError(`entry does not balance in ${ccy}: ${sum}`);
+
+    // Liability balances grow with credits, so store "what we owe" as -sum(postings)
+    const next = new Map();
+    for (const p of postings) {
+      const acct = this.accounts.get(p.account);
+      const delta = acct.type === "liability" || acct.type === "revenue" || acct.type === "equity" ? -p.amount : p.amount;
+      const nb = (next.get(acct.id) ?? acct.balance) + delta;
+      if (nb &lt; 0n &amp;&amp; !acct.allowNegative) throw new LedgerError(`insufficient funds in ${acct.id}`);
+      next.set(acct.id, nb);
+    }
+
+    // 2. Apply (in a database: same transaction, rows locked in id order)
+    for (const [id, nb] of next) this.accounts.get(id).balance = nb;
+    const entry = { id: "je_" + (this.entries.length + 1), key, type, memo, postings: postings.map((p) => ({ ...p })), at: new Date().toISOString() };
+    this.entries.push(entry); this.byKey.set(key, entry);
+    return { entry, duplicate: false };
+  }
+  reverse(entryId, key) {
+    const orig = this.entries.find((e) => e.id === entryId);
+    if (!orig) throw new LedgerError("no such entry");
+    return this.post({ key, type: "reversal", memo: "reverses " + entryId, postings: orig.postings.map((p) => ({ account: p.account, amount: -p.amount })) });
+  }
+  balance(id) { return this.accounts.get(id).balance; }
+
+  // Trial balance: total debits across all postings must equal total credits
+  trialBalance() {
+    let debits = 0n, credits = 0n;
+    for (const e of this.entries) for (const p of e.postings) p.amount > 0n ? (debits += p.amount) : (credits -= p.amount);
+    return { debits, credits, balanced: debits === credits };
+  }
+}
+
+// --- A day in the life of a wallet (all JPY) ---
+const L = new Ledger();
+L.open("cash_at_bank", "asset", "JPY");
+L.open("fee_revenue", "revenue", "JPY");
+L.open("marketing_expense", "expense", "JPY");
+L.open("wallet:alice", "liability", "JPY");
+L.open("wallet:bob", "liability", "JPY");
+L.open("wallet:coffee", "liability", "JPY");
+
+L.post({ key: "topup-1", type: "topup", postings: [{ account: "cash_at_bank", amount: 10_000n }, { account: "wallet:alice", amount: -10_000n }] });
+L.post({ key: "pay-1", type: "payment", postings: [
+  { account: "wallet:alice", amount: 1_500n },
+  { account: "wallet:coffee", amount: -1_470n },
+  { account: "fee_revenue", amount: -30n },
+] });
+L.post({ key: "p2p-1", type: "p2p", postings: [{ account: "wallet:alice", amount: 2_000n }, { account: "wallet:bob", amount: -2_000n }] });
+L.post({ key: "cashback-1", type: "cashback", postings: [{ account: "marketing_expense", amount: 100n }, { account: "wallet:alice", amount: -100n }] });
+
+// Retry of the same payment: no double posting
+console.log("retry pay-1 duplicate?", L.post({ key: "pay-1", type: "payment", postings: [] }).duplicate);
+
+// Overspend attempt
+try { L.post({ key: "p2p-2", type: "p2p", postings: [{ account: "wallet:bob", amount: 5_000n }, { account: "wallet:alice", amount: -5_000n }] }); }
+catch (e) { console.log("rejected:", e.message); }
+
+// Unbalanced entry attempt
+try { L.post({ key: "bug-1", type: "payment", postings: [{ account: "wallet:alice", amount: 100n }, { account: "wallet:bob", amount: -90n }] }); }
+catch (e) { console.log("rejected:", e.message); }
+
+// Refund the coffee by reversing the entry
+L.reverse("je_2", "refund-pay-1");
+
+for (const id of ["wallet:alice", "wallet:bob", "wallet:coffee", "fee_revenue", "cash_at_bank", "marketing_expense"])
+  console.log(id.padEnd(18), L.balance(id).toString());
+
+const owed = ["wallet:alice", "wallet:bob", "wallet:coffee"].reduce((s, id) => s + L.balance(id), 0n);
+console.log("\nTotal owed to users:", owed.toString(), "| cash held:", L.balance("cash_at_bank").toString(), "| covered:", L.balance("cash_at_bank") >= owed);
+console.log("Trial balance:", JSON.stringify(L.trialBalance(), (k, v) => (typeof v === "bigint" ? v.toString() : v)));</code></pre>
+<p>Notice that the cash held (¥10,000) is less than the total owed to users (¥10,100). That's correct: the ¥100 cashback is a marketing expense the company still has to fund. Finance would move ¥100 from the company's own money into the safeguarded account. The ledger makes this gap visible instead of hiding it.</p>
+
+<h2>Holds: available vs ledger balance</h2>
+<p>Card authorisations and pending payouts reserve money without moving it yet. Two common designs:</p>
+<ul>
+  <li><b>Hold accounts</b>: move the amount from <code>wallet:alice</code> to <code>holds:alice</code> on authorisation; on capture move it to the merchant; on expiry move it back. Everything stays double-entry.</li>
+  <li><b>Hold records</b>: keep a separate <code>holds</code> table, and compute available = balance − sum(active holds). Simpler, but the holds aren't in the ledger itself.</li>
+</ul>
+
+<h2>Scaling a ledger</h2>
+<ul>
+  <li><b>Shard by account</b>, keeping each account's postings with its balance.</li>
+  <li><b>Hot accounts</b> (fee revenue, a big merchant, the bank cash account) are touched by almost every entry and become a lock bottleneck. Fixes: split them into N sub-accounts and pick one at random per entry; or don't update them synchronously: write the postings, and roll their balance up in batches every few seconds. This is safe for system accounts that are allowed to be briefly out of date, never for user wallets that must not go negative.</li>
+  <li><b>Cross-shard entries</b>: an entry touching accounts on two shards needs a saga through a clearing account (chapter 15), or a database that supports distributed transactions.</li>
+  <li><b>Archive</b> old postings by time partition; keep balance snapshots per account per day so you can answer "what was the balance on 31 March?" without scanning years of history.</li>
+</ul>
+
+<div class="callout bank"><b>In banking and payments</b><p>Accounting teams close the books daily and monthly. Your ledger needs a notion of <b>accounting period</b>: once a day is closed, new corrections for it are posted in the next open period with a reference, not back-dated. Mentioning period close and reversal entries in an interview shows you've worked with finance teams.</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why is a user's wallet balance a liability for the wallet company?</summary><div>It's money the company owes the user and must give back on request. The matching money the company holds in its bank is an asset.</div></details>
+<details class="q"><summary>Write the journal entry for a ¥3,000 payment to a merchant with a 1.5% fee.</summary><div>Debit user wallet 3,000; credit merchant wallet 2,955; credit fee revenue 45. Debits 3,000 = credits 3,000.</div></details>
+<details class="q"><summary>A payment was posted with the wrong amount yesterday. How do you fix it?</summary><div>Post a reversal entry that mirrors the original postings with opposite signs, referencing the original, then post a new correct entry. Never update or delete the original.</div></details>
+<details class="q"><summary>What problem does a payouts_in_flight account solve?</summary><div>It holds money that has left the merchant's wallet but hasn't been confirmed as sent by the bank. Every step balances, the merchant can't double-spend it, a rejected payout can be returned cleanly, and its balance shows stuck payouts.</div></details>
+<details class="q"><summary>The fee revenue account is touched by every payment and has become a lock bottleneck. What do you do?</summary><div>Split it into many sub-accounts chosen at random per entry, or post to it without updating its balance synchronously and aggregate in short batches. It's a system account that may lag briefly, unlike user wallets.</div></details>
+</section>

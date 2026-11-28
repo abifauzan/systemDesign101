@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Databases: indexes, replication and sharding · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="databases">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="databases.html" data-slug="databases" aria-current="page"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 06 · Building blocks · about 35 min</div>
+  <h1>Databases: indexes, replication and sharding</h1>
+  <p class="lede">How to choose a database, make queries fast with indexes, copy data with replication, and split it with sharding.</p>
+  
+
+<p>The database is usually the hardest part of a system to scale and the part where mistakes cost the most. This chapter covers the decisions you'll make in almost every design: which kind of database, which indexes, how to replicate and when and how to shard.</p>
+
+<h2 id="choosing-a-database">Choosing a database</h2>
+<div class="tbl"><table>
+<tr><th>Type</th><th>Examples</th><th>Strengths</th><th>Use for</th></tr>
+<tr><td>Relational (SQL)</td><td>PostgreSQL, MySQL, Aurora</td><td>Transactions, constraints, joins, mature tooling</td><td>Ledgers, accounts, orders: anything with money</td></tr>
+<tr><td>Distributed SQL</td><td>Spanner, CockroachDB, TiDB, YugabyteDB</td><td>SQL and transactions across many nodes and regions</td><td>Global ledgers when one primary isn't enough</td></tr>
+<tr><td>Key-value</td><td>Redis, DynamoDB</td><td>Very fast lookups by key, easy to scale</td><td>Sessions, idempotency keys, rate limit counters</td></tr>
+<tr><td>Wide-column</td><td>Cassandra, ScyllaDB, Bigtable</td><td>Huge write throughput, time-ordered data</td><td>Event logs, notifications, device telemetry</td></tr>
+<tr><td>Document</td><td>MongoDB, Firestore</td><td>Flexible schema, nested data</td><td>Product catalogues, user profiles</td></tr>
+<tr><td>Search</td><td>Elasticsearch, OpenSearch</td><td>Full-text and faceted search</td><td>Searching transaction history, merchant search</td></tr>
+<tr><td>Analytical (OLAP)</td><td>BigQuery, Snowflake, ClickHouse</td><td>Scans over billions of rows</td><td>Reporting, reconciliation analytics, fraud features</td></tr>
+</table></div>
+<div class="callout tip"><b>Interview tip</b><p>For anything involving balances, start with a relational database and say why: ACID transactions, constraints (balance can't go below zero), and easy auditing. Then explain how you'd scale it when the numbers demand it. Interviewers distrust "we'll use MongoDB for the ledger" without a very good reason.</p></div>
+
+<h2 id="indexes">Indexes</h2>
+<p>An index is a sorted copy of some columns that points back to the rows, usually a B-tree. Without one, the database scans every row. With one, it finds rows in a few page reads.</p>
+<pre class="plain">-- Query: a user's recent transactions
+SELECT id, amount, created_at FROM transactions
+WHERE account_id = $1 ORDER BY created_at DESC LIMIT 50;
+
+-- Composite index matching the filter, then the sort
+CREATE INDEX idx_txn_account_time ON transactions (account_id, created_at DESC);</pre>
+<ul>
+  <li><b>Column order matters</b>: an index on <code>(account_id, created_at)</code> helps queries filtering by <code>account_id</code>, but not queries filtering only by <code>created_at</code>.</li>
+  <li><b>Covering index</b>: if the index contains every column the query needs, the database never reads the table.</li>
+  <li><b>Unique indexes are correctness tools</b>: a unique index on <code>(merchant_id, idempotency_key)</code> makes duplicate payments impossible at the database level, even if your code has a bug.</li>
+  <li><b>Indexes cost writes</b>: every insert updates every index. Write-heavy tables like ledger entries should have only the indexes you need.</li>
+</ul>
+
+<h2 id="replication">Replication</h2>
+<p>Replication keeps copies of the data on several machines, for durability (survive a disk loss), availability (fail over) and read scaling.</p>
+<div class="flow">
+  <span class="n">App writes</span><span class="a"></span>
+  <span class="n db">Primary</span><span class="a">WAL stream</span>
+  <span class="n db">Replica A<small>same region, sync</small></span>
+  <span class="n db">Replica B<small>other zone, async</small></span>
+</div>
+<h3 id="synchronous-vs-asynchronous">Synchronous vs asynchronous</h3>
+<div class="grid2">
+  <div class="box"><h4>Synchronous</h4><p>The primary waits for a replica to confirm before acknowledging the write. No data loss on failover (RPO = 0) but higher write latency.</p></div>
+  <div class="box"><h4>Asynchronous</h4><p>The primary acknowledges immediately; replicas catch up. Fast, but a failover can lose the last few writes.</p></div>
+</div>
+<p>Ledgers typically use <b>semi-synchronous</b> replication: at least one replica in another availability zone must confirm each commit.</p>
+
+<h3 id="replication-lag-and-read-your-writes">Replication lag and read-your-writes</h3>
+<p>Async replicas are behind by milliseconds to seconds. A user who sends money and immediately opens their history might read from a replica that hasn't seen it yet and think the payment vanished. Solutions:</p>
+<ul>
+  <li>Read from the primary for a short time after a user writes.</li>
+  <li>Return the new state in the write response so the app shows it without re-reading.</li>
+  <li>Track the log position of the user's last write and only read from replicas that have reached it.</li>
+</ul>
+
+<h3 id="multi-leader-and-leaderless">Multi-leader and leaderless</h3>
+<p>Multi-leader (writes accepted in several regions) and leaderless (Cassandra, Dynamo-style quorums) replication improve write availability but allow conflicting writes. For balances this is dangerous: two regions could each approve spending the same money. Keep a single writer per account, even in multi-region designs (chapter 09).</p>
+
+<h2 id="partitioning-and-sharding">Partitioning and sharding</h2>
+<p><b>Partitioning</b> splits a table into pieces. When the pieces live on different machines it's called <b>sharding</b>. You shard when one primary can't handle the writes or hold the data.</p>
+<div class="tbl"><table>
+<tr><th>Strategy</th><th>How</th><th>Pros</th><th>Cons</th></tr>
+<tr><td>Range</td><td>Account ids 1–1M on shard A, 1M–2M on B</td><td>Range scans are easy</td><td>Hot spots: all new accounts land on the last shard</td></tr>
+<tr><td>Hash</td><td><code>hash(account_id) % N</code></td><td>Even spread</td><td>Changing N moves almost every key</td></tr>
+<tr><td>Consistent hashing</td><td>Keys and shards placed on a ring</td><td>Adding a shard moves only ~1/N of keys</td><td>Slightly more complex routing</td></tr>
+<tr><td>Directory</td><td>A lookup table maps each key to a shard</td><td>Full control, can move single tenants</td><td>The directory is a dependency that must be fast and available</td></tr>
+</table></div>
+
+<h3 id="consistent-hashing-in-javascript">Consistent hashing in JavaScript</h3>
+<p>Each shard is placed on the ring many times ("virtual nodes") so the load evens out. A key goes to the first shard clockwise from its hash.</p>
+<pre><code class="js" data-run>// FNV-1a 32-bit hash: small and good enough for demos
+function hash(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i &lt; str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+
+class HashRing {
+  constructor(vnodes = 100) { this.vnodes = vnodes; this.ring = []; } // sorted [{ pos, shard }]
+  add(shard) {
+    for (let v = 0; v &lt; this.vnodes; v++) this.ring.push({ pos: hash(shard + "#" + v), shard });
+    this.ring.sort((a, b) => a.pos - b.pos);
+  }
+  remove(shard) { this.ring = this.ring.filter((n) => n.shard !== shard); }
+  get(key) {
+    const h = hash(key);
+    let lo = 0, hi = this.ring.length;        // binary search for first pos >= h
+    while (lo &lt; hi) { const mid = (lo + hi) >> 1; if (this.ring[mid].pos &lt; h) lo = mid + 1; else hi = mid; }
+    return this.ring[lo % this.ring.length].shard;
+  }
+}
+
+const ring = new HashRing();
+["db-1", "db-2", "db-3", "db-4"].forEach((s) => ring.add(s));
+const keys = Array.from({ length: 10_000 }, (_, i) => "acct_" + i);
+const before = new Map(keys.map((k) => [k, ring.get(k)]));
+
+const count = {};
+before.forEach((s) => (count[s] = (count[s] || 0) + 1));
+console.log("Spread over 4 shards:", count);
+
+ring.add("db-5");
+const moved = keys.filter((k) => ring.get(k) !== before.get(k)).length;
+console.log(`Adding db-5 moved ${moved} of ${keys.length} keys (${(moved / keys.length * 100).toFixed(1)}%). Ideal is 20%.`);
+console.log("With hash % N, about", Math.round(keys.filter((k) => hash(k) % 4 !== hash(k) % 5).length / 100) + "% would move.");</code></pre>
+
+<h3 id="choosing-a-shard-key">Choosing a shard key</h3>
+<p>The shard key decides everything. A good one spreads load evenly and keeps data that's used together on the same shard.</p>
+<ul>
+  <li><b>Payments and wallets: shard by account id.</b> A user's balance, ledger entries and history live together, so most operations touch one shard.</li>
+  <li><b>The hard case is a transfer between two accounts on different shards.</b> You can't use one database transaction any more. Chapter 15 shows how to do it safely with a saga or by routing through an internal clearing account.</li>
+  <li><b>Hot accounts</b>: a large merchant receiving thousands of payments per second makes one shard hot. Split it into sub-accounts (<code>merchant_123:0..15</code>) and sum them for the balance.</li>
+</ul>
+
+<h3 id="partitioning-by-time">Partitioning by time</h3>
+<p>Transaction tables grow forever, but almost all queries touch recent data. Partition the table by month (PostgreSQL declarative partitioning). Old partitions can move to cheaper storage or an archive, and dropping a partition is instant compared with deleting millions of rows. Regulators usually require keeping records for 5–10 years, so archive, don't delete.</p>
+
+<div class="callout warn"><b>Pitfall</b><p>Shard as late as you can. Sharding makes joins, transactions, schema changes and reporting harder. First try indexes, read replicas, caching, partitioning by time and a bigger machine. Say this in interviews: it shows judgment.</p></div>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>You have an index on (account_id, created_at). Does it help WHERE created_at > '2026-01-01'?</summary><div>Not efficiently. The index is sorted by account_id first, so rows for a date range are spread across the whole index. You'd need an index starting with created_at.</div></details>
+<details class="q"><summary>How can a database prevent duplicate payments even if application code has a bug?</summary><div>A unique constraint on the idempotency key (for example on (merchant_id, idempotency_key)). The second insert fails, no matter what the code does.</div></details>
+<details class="q"><summary>A user sends money, then their history doesn't show it. What's likely happening and how do you fix it?</summary><div>The history read went to an asynchronous replica that hasn't replicated the write yet. Read from the primary for that user for a short time after a write, return the new transaction in the write response, or wait for the replica to reach the write's log position.</div></details>
+<details class="q"><summary>Why is account id a good shard key for a wallet, and what's its weakness?</summary><div>Most operations involve one account's balance and history, so they stay on one shard. The weaknesses are transfers between accounts on different shards, which need cross-shard coordination, and very hot accounts such as big merchants.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="databases">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="caching.html"><small>Previous</small>Caching</a>
+    <a class="pager-next" href="transactions.html"><small>Next</small>Transactions, isolation and locking</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#choosing-a-database">Choosing a database</a><a class="toc-l2" href="#indexes">Indexes</a><a class="toc-l2" href="#replication">Replication</a><a class="toc-l3" href="#synchronous-vs-asynchronous">Synchronous vs asynchronous</a><a class="toc-l3" href="#replication-lag-and-read-your-writes">Replication lag and read-your-writes</a><a class="toc-l3" href="#multi-leader-and-leaderless">Multi-leader and leaderless</a><a class="toc-l2" href="#partitioning-and-sharding">Partitioning and sharding</a><a class="toc-l3" href="#consistent-hashing-in-javascript">Consistent hashing in JavaScript</a><a class="toc-l3" href="#choosing-a-shard-key">Choosing a shard key</a><a class="toc-l3" href="#partitioning-by-time">Partitioning by time</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

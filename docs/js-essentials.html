@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JavaScript for coding interviews · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="js-essentials">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link active" href="js-essentials.html" data-slug="js-essentials" aria-current="page"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 22 · Coding in JavaScript · about 30 min</div>
+  <h1>JavaScript for coding interviews</h1>
+  <p class="lede">The JavaScript features, traps and complexity facts you need in a coding round, plus a step-by-step method for solving any problem.</p>
+  
+
+<p>JavaScript is a good interview language: concise, with Maps, Sets and array methods built in. It also has traps that cost candidates time, like the default sort and the lack of a heap. This chapter is your toolkit for the coding chapters that follow.</p>
+
+<h2 id="how-to-solve-a-problem-in-the-interview">How to solve a problem in the interview</h2>
+<ol>
+  <li><b>Understand</b>: restate the problem, ask about input size, empty input, duplicates, negative numbers, sorted or not.</li>
+  <li><b>Examples</b>: write 2–3 small examples, including an edge case, and the expected output.</li>
+  <li><b>Brute force first</b>: say the simple solution and its complexity out loud, even if you won't code it.</li>
+  <li><b>Optimise</b>: look for a pattern (hash map, two pointers, sliding window, heap, binary search, BFS/DFS, DP). Say the new complexity.</li>
+  <li><b>Code</b>: clean names, small helper functions. Talk while you write.</li>
+  <li><b>Test</b>: walk through your examples by hand, then edge cases. Fix bugs calmly.</li>
+  <li><b>Analyse</b>: final time and space complexity.</li>
+</ol>
+<div class="callout tip"><b>Interview tip</b><p>Interviewers value the process as much as the result. A correct O(n log n) solution explained clearly beats an O(n) solution you couldn't explain or finish.</p></div>
+
+<h2 id="big-o-you-should-know-cold">Big-O you should know cold</h2>
+<div class="tbl"><table>
+<tr><th>Operation</th><th>Cost</th></tr>
+<tr><td>Array index read/write, <code>push</code>, <code>pop</code></td><td>O(1)</td></tr>
+<tr><td><code>shift</code>, <code>unshift</code>, <code>splice</code> in the middle</td><td>O(n): every element moves</td></tr>
+<tr><td><code>includes</code>, <code>indexOf</code>, <code>find</code></td><td>O(n)</td></tr>
+<tr><td><code>slice</code>, spread <code>[...a]</code>, <code>concat</code></td><td>O(n): copies</td></tr>
+<tr><td><code>sort</code></td><td>O(n log n)</td></tr>
+<tr><td><code>Map</code>/<code>Set</code> get, set, has, delete</td><td>O(1) average</td></tr>
+<tr><td>String concatenation in a loop</td><td>Can be O(n²); build an array and <code>join</code></td></tr>
+<tr><td>Recursion depth</td><td>Engines allow about 10,000 frames: use an explicit stack for deep inputs</td></tr>
+</table></div>
+<p>Rules of thumb for input size n: n ≤ 20 → exponential is OK; n ≤ 1,000 → O(n²) is OK; n ≤ 10<sup>5</sup>–10<sup>6</sup> → you need O(n log n) or O(n).</p>
+
+<h2 id="traps-that-cost-interviews">Traps that cost interviews</h2>
+<pre><code class="js" data-run>// 1. Default sort compares as STRINGS
+console.log([10, 9, 1, 100].sort());               // [1, 10, 100, 9]
+console.log([10, 9, 1, 100].sort((a, b) => a - b)); // [1, 9, 10, 100]
+
+// 2. Integer division: use Math.floor (or Math.trunc for negatives toward zero)
+console.log(7 / 2, Math.floor(7 / 2), Math.trunc(-7 / 2), (7 / 2) | 0);
+
+// 3. % keeps the sign of the left side
+console.log(-7 % 3, ((-7 % 3) + 3) % 3);           // -1, then a true modulo 2
+
+// 4. Objects as maps turn keys into strings; Map keeps types
+const o = {}; o[1] = "a"; o["1"] = "b";
+const m = new Map([[1, "a"], ["1", "b"]]);
+console.log(Object.keys(o), m.size);
+
+// 5. Arrays of arrays: fill() shares one inner array!
+const bad = new Array(2).fill([]); bad[0].push("x");
+const good = Array.from({ length: 2 }, () => []); good[0].push("x");
+console.log(JSON.stringify(bad), JSON.stringify(good));
+
+// 6. Comparing arrays compares references
+console.log([1, 2] === [1, 2], JSON.stringify([1, 2]) === JSON.stringify([1, 2]));
+
+// 7. Bitwise operators work on 32-bit integers
+console.log(2 ** 31 | 0, 2 ** 32 >>> 0);
+
+// 8. Number precision: use BigInt above 2^53
+console.log(2 ** 53 + 1, 2n ** 53n + 1n);</code></pre>
+
+<h2 id="the-data-structures-you-ll-reach-for">The data structures you'll reach for</h2>
+<pre><code class="js" data-run>// Hash map with default value: counting
+const counts = new Map();
+for (const ccy of ["JPY", "USD", "JPY", "IDR", "JPY"]) counts.set(ccy, (counts.get(ccy) ?? 0) + 1);
+console.log([...counts]);                         // [["JPY",3],["USD",1],["IDR",1]]
+
+// Group by
+const txns = [{ user: "a", amt: 5 }, { user: "b", amt: 7 }, { user: "a", amt: 2 }];
+const byUser = new Map();
+for (const t of txns) { if (!byUser.has(t.user)) byUser.set(t.user, []); byUser.get(t.user).push(t.amt); }
+console.log(Object.fromEntries(byUser));
+
+// Set for membership and dedup
+console.log([...new Set([3, 1, 3, 2, 1])]);
+
+// Stack: push / pop.  Queue: use a head index, because shift() is O(n)
+class Queue {
+  constructor() { this.items = []; this.head = 0; }
+  push(x) { this.items.push(x); }
+  shift() { const x = this.items[this.head++]; if (this.head > 1024 &amp;&amp; this.head * 2 > this.items.length) { this.items = this.items.slice(this.head); this.head = 0; } return x; }
+  get size() { return this.items.length - this.head; }
+}
+const q = new Queue(); q.push(1); q.push(2); q.push(3);
+console.log(q.shift(), q.shift(), "size", q.size);
+
+// 2D grid
+const rows = 3, cols = 4;
+const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const neighbours = (r, c) => DIRS.map(([dr, dc]) => [r + dr, c + dc]).filter(([y, x]) => y >= 0 &amp;&amp; y &lt; rows &amp;&amp; x >= 0 &amp;&amp; x &lt; cols);
+console.log("neighbours of (0,0):", JSON.stringify(neighbours(0, 0)));
+
+// Sorting by several keys
+const people = [{ n: "Budi", age: 30 }, { n: "Aiko", age: 30 }, { n: "Chen", age: 25 }];
+people.sort((a, b) => a.age - b.age || a.n.localeCompare(b.n));
+console.log(people.map((p) => p.n).join(", "));</code></pre>
+<p>JavaScript has no built-in heap (priority queue). Chapter 24 gives you one to memorise; it takes about 25 lines.</p>
+
+<h2 id="the-event-loop-a-favourite-interview-question">The event loop (a favourite interview question)</h2>
+<p>JavaScript runs one piece of code at a time. When the call stack is empty, it runs all <b>microtasks</b> (promise callbacks, <code>queueMicrotask</code>), then one <b>macrotask</b> (timers, I/O), then microtasks again, and so on.</p>
+<pre><code class="js" data-run>const order = [];
+order.push("1 sync");
+setTimeout(() => order.push("5 timeout (macrotask)"), 0);
+Promise.resolve().then(() => order.push("3 promise (microtask)"));
+queueMicrotask(() => order.push("4 queueMicrotask (microtask)"));
+(async () => { order.push("2 async fn body runs synchronously until await"); await null; order.push("4b after await (microtask)"); })();
+await new Promise((r) => setTimeout(r, 5));
+console.log(order.join("\n"));</code></pre>
+
+<h2 id="writing-quick-tests-during-the-interview">Writing quick tests during the interview</h2>
+<pre><code class="js" data-run>function check(name, actual, expected) {
+  const ok = JSON.stringify(actual) === JSON.stringify(expected);
+  console.log(`${ok ? "✓" : "✗"} ${name}${ok ? "" : `: got ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}`}`);
+}
+const reverseWords = (s) => s.trim().split(/\s+/).reverse().join(" ");
+check("basic", reverseWords("pay the bill"), "bill the pay");
+check("extra spaces", reverseWords("  a   b "), "b a");
+check("single", reverseWords("x"), "x");</code></pre>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>What does [5, 25, 100, 1].sort() return and why?</summary><div>[1, 100, 25, 5]. Without a comparator, sort converts elements to strings and compares them lexicographically. Use sort((a, b) => a - b).</div></details>
+<details class="q"><summary>Why is using array.shift() inside a BFS loop a problem?</summary><div>shift is O(n) because every remaining element moves, so a BFS over n nodes becomes O(n²). Use a head index into the array instead.</div></details>
+<details class="q"><summary>In what order do a setTimeout(0) callback and a Promise.then callback run?</summary><div>The promise callback (a microtask) runs first, after the current synchronous code finishes. The timeout (a macrotask) runs after all pending microtasks.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="js-essentials">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="classic-problems.html"><small>Previous</small>Classic problems in brief</a>
+    <a class="pager-next" href="arrays-hashing.html"><small>Next</small>Arrays, hashing, two pointers and sliding windows</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#how-to-solve-a-problem-in-the-interview">How to solve a problem in the interview</a><a class="toc-l2" href="#big-o-you-should-know-cold">Big-O you should know cold</a><a class="toc-l2" href="#traps-that-cost-interviews">Traps that cost interviews</a><a class="toc-l2" href="#the-data-structures-you-ll-reach-for">The data structures you'll reach for</a><a class="toc-l2" href="#the-event-loop-a-favourite-interview-question">The event loop (a favourite interview question)</a><a class="toc-l2" href="#writing-quick-tests-during-the-interview">Writing quick tests during the interview</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,134 @@
+<!-- {"title":"Caching","part":"Building blocks","summary":"Where to cache, the main caching patterns, how caches fail under load, and what you must never cache in a payment system.","minutes":30} -->
+
+<p>A cache keeps a copy of data somewhere faster to read. It is the cheapest way to cut latency and protect your database, and also one of the easiest ways to serve wrong data. The skill is knowing which data can be a little stale and which can't.</p>
+
+<h2>Where caches live</h2>
+<div class="layers">
+  <div><b>Client</b> App memory, browser cache. Fastest, but you can't invalidate it.</div>
+  <div><b>CDN / edge</b> Static files, public responses. Close to users.</div>
+  <div><b>Application memory</b> Per-instance in-process cache (a Map). Microseconds, but each instance has its own copy.</div>
+  <div><b>Distributed cache</b> Redis or Memcached shared by all instances. About 1 ms.</div>
+  <div><b>Database</b> Buffer pool and query caches built into the database itself.</div>
+</div>
+
+<h2>Caching patterns</h2>
+<h3>Cache-aside (lazy loading): the default</h3>
+<ol class="seq">
+  <li><span class="who">App → Cache</span><span>GET key. On a hit, return it.</span></li>
+  <li><span class="who">App → DB</span><span>On a miss, read from the database.</span></li>
+  <li><span class="who">App → Cache</span><span>SET key with a TTL, then return.</span></li>
+  <li><span class="who">On write</span><span>Update the database, then <b>delete</b> the cache key (don't update it).</span></li>
+</ol>
+<p>Deleting instead of updating avoids a race where two writers update the cache in the wrong order and leave the older value cached.</p>
+
+<h3>Other patterns</h3>
+<div class="tbl"><table>
+<tr><th>Pattern</th><th>How it works</th><th>Trade-off</th></tr>
+<tr><td>Read-through</td><td>The cache library loads from the DB on a miss</td><td>Same as cache-aside but hidden in the cache layer</td></tr>
+<tr><td>Write-through</td><td>Every write goes to the cache and the DB together</td><td>Cache is always fresh; writes are slower; caches data nobody reads</td></tr>
+<tr><td>Write-behind (write-back)</td><td>Write to the cache, flush to the DB later</td><td>Very fast writes, but data is lost if the cache dies. <b>Never for money.</b></td></tr>
+<tr><td>Refresh-ahead</td><td>Reload popular keys before they expire</td><td>Avoids miss spikes; wasted work for keys that go cold</td></tr>
+</table></div>
+
+<h2>Eviction: what to throw out when full</h2>
+<ul>
+  <li><b>LRU</b> (least recently used): the usual default.</li>
+  <li><b>LFU</b> (least frequently used): better when a few keys are always hot.</li>
+  <li><b>TTL</b>: every key expires after a set time. Use a TTL on everything, even with LRU, so mistakes heal themselves.</li>
+</ul>
+<p>An LRU cache is also a classic coding question. JavaScript's <code>Map</code> remembers insertion order, which makes it short:</p>
+<pre><code class="js" data-run>class LRUCache {
+  constructor(capacity, ttlMs = Infinity) {
+    this.capacity = capacity;
+    this.ttlMs = ttlMs;
+    this.map = new Map(); // key -> { value, expiresAt }; Map keeps insertion order
+  }
+  get(key) {
+    const entry = this.map.get(key);
+    if (!entry) return undefined;
+    if (Date.now() > entry.expiresAt) { this.map.delete(key); return undefined; }
+    this.map.delete(key);          // move to the "most recent" end
+    this.map.set(key, entry);
+    return entry.value;
+  }
+  set(key, value) {
+    if (this.map.has(key)) this.map.delete(key);
+    else if (this.map.size >= this.capacity) {
+      const oldest = this.map.keys().next().value; // first key = least recently used
+      this.map.delete(oldest);
+    }
+    this.map.set(key, { value, expiresAt: Date.now() + this.ttlMs });
+  }
+}
+
+const c = new LRUCache(2);
+c.set("fx:USD-JPY", 151.2);
+c.set("fx:EUR-JPY", 163.9);
+c.get("fx:USD-JPY");               // touch USD so EUR becomes least recent
+c.set("fx:IDR-JPY", 0.0095);        // evicts EUR
+console.log([...c.map.keys()]);     // ["fx:USD-JPY", "fx:IDR-JPY"]
+console.log(c.get("fx:EUR-JPY"));   // undefined</code></pre>
+
+<h2>How caches fail under load</h2>
+<h3>Cache stampede (thundering herd)</h3>
+<p>A popular key expires and thousands of requests miss at the same moment, all hitting the database. Fixes:</p>
+<ul>
+  <li><b>Single flight</b>: only one request per key loads from the DB; the others wait for its result.</li>
+  <li><b>TTL jitter</b>: add a random few seconds to each TTL so keys don't expire together.</li>
+  <li><b>Refresh early</b>: refresh in the background before expiry.</li>
+</ul>
+<pre><code class="js" data-run>// Cache-aside with single-flight: 100 concurrent misses cause only 1 database read.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let dbReads = 0;
+async function loadMerchantFromDb(id) { dbReads++; await sleep(50); return { id, name: "Coffee Stand " + id }; }
+
+const cache = new Map();     // key -> { value, expiresAt }
+const inFlight = new Map();  // key -> Promise
+
+async function getMerchant(id) {
+  const key = "merchant:" + id;
+  const hit = cache.get(key);
+  if (hit &amp;&amp; hit.expiresAt > Date.now()) return hit.value;
+  if (inFlight.has(key)) return inFlight.get(key);       // join the load already running
+  const p = loadMerchantFromDb(id).then((value) => {
+    const ttl = 60_000 + Math.random() * 5_000;           // TTL with jitter
+    cache.set(key, { value, expiresAt: Date.now() + ttl });
+    return value;
+  }).finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
+}
+
+const results = await Promise.all(Array.from({ length: 100 }, () => getMerchant(42)));
+console.log("requests:", results.length, "database reads:", dbReads);</code></pre>
+
+<h3>Cache penetration</h3>
+<p>Requests for keys that don't exist (often from attackers) always miss and always hit the database. Cache the "not found" result with a short TTL, or check a Bloom filter of valid ids first.</p>
+
+<h3>Cache avalanche</h3>
+<p>The whole cache cluster restarts or many keys expire together, and the database is flooded. Use jitter, replicas for the cache, and rate-limit database access during recovery.</p>
+
+<h3>Hot keys</h3>
+<p>One key (a famous merchant during a campaign, a global FX rate) gets so much traffic that one Redis node melts. Keep a small in-process copy for a second or two in front of Redis, or replicate the key under several names (<code>rate:USDJPY:1..8</code>) and read a random one.</p>
+
+<h2>Consistency: what you may and may not cache</h2>
+<div class="callout bank"><b>In banking and payments</b>
+<p><b>Never authorise a payment from a cached balance.</b> The check "does this user have enough money?" must read the source of truth inside the same transaction that deducts it (chapter 07). A cached balance is fine for <i>displaying</i> on the home screen, labelled as of a time.</p>
+<p>Good things to cache: merchant profiles, FX rates (with a short TTL and the rate id saved on the transaction), fee schedules, user settings, feature flags, the last 20 transactions for display.</p></div>
+
+<div class="tbl"><table>
+<tr><th>Data</th><th>Cache?</th><th>Why</th></tr>
+<tr><td>Balance shown on the home screen</td><td>Yes, short TTL or event-updated</td><td>Display only; a second of staleness is fine</td></tr>
+<tr><td>Balance used to approve a payment</td><td><b>No</b></td><td>Stale data allows overspending</td></tr>
+<tr><td>FX rate used for a quote</td><td>Yes, but lock the quoted rate</td><td>Store the quote id and rate on the transaction so it can't change after the user agrees</td></tr>
+<tr><td>Idempotency key results</td><td>Yes, in a durable store</td><td>Redis alone can lose keys on failover; back it with the database</td></tr>
+<tr><td>Session tokens</td><td>Yes</td><td>Redis is a common session store</td></tr>
+</table></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why delete the cache key on write instead of updating it?</summary><div>Two concurrent writers can update the cache in a different order from the database, leaving an old value cached until TTL. Deleting means the next read loads the current database value.</div></details>
+<details class="q"><summary>What's the difference between cache penetration and a stampede?</summary><div>Penetration is repeated requests for keys that don't exist, so the cache never helps. A stampede is many simultaneous misses for one popular key that just expired.</div></details>
+<details class="q"><summary>Why is write-behind caching unacceptable for a ledger?</summary><div>The write is acknowledged before it is durable in the database. If the cache node fails, acknowledged money movements are lost.</div></details>
+<details class="q"><summary>A user's balance is cached for 30 seconds. Where may you use that cached value?</summary><div>Only for display. Authorisation and deduction must read and lock the authoritative balance in the database transaction.</div></details>
+</section>

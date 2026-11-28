@@ -1,0 +1,192 @@
+<!-- {"title":"Dynamic programming, backtracking and intervals","part":"Coding in JavaScript","summary":"A method for any DP problem, coin change and knapsack with real money examples, fuzzy matching with edit distance, subset search for reconciliation, and interval problems.","minutes":50} -->
+
+<h2>Dynamic programming: the method</h2>
+<p>DP solves problems made of overlapping subproblems by solving each once and storing the answer. Use four questions, every time:</p>
+<ol>
+  <li><b>State</b>: what does <code>dp[i]</code> (or <code>dp[i][j]</code>) mean, in words?</li>
+  <li><b>Transition</b>: how is <code>dp[i]</code> built from smaller states?</li>
+  <li><b>Base case</b>: the smallest states you know directly.</li>
+  <li><b>Order and answer</b>: which order fills the table, and which cell is the answer?</li>
+</ol>
+<p>Start with recursion plus memoisation (top-down) if it's easier to think about, then convert to a table (bottom-up) if needed.</p>
+
+<h2>Coin change</h2>
+<h3>Fewest coins for an amount</h3>
+<p>State: <code>dp[a]</code> = fewest coins to make amount <code>a</code>. Transition: <code>dp[a] = 1 + min(dp[a − c])</code> over coins c. Base: <code>dp[0] = 0</code>.</p>
+<pre><code class="js" data-run>function minCoins(coins, amount) {
+  const dp = new Array(amount + 1).fill(Infinity); dp[0] = 0;
+  for (let a = 1; a &lt;= amount; a++)
+    for (const c of coins) if (c &lt;= a &amp;&amp; dp[a - c] + 1 &lt; dp[a]) dp[a] = dp[a - c] + 1;
+  return dp[amount] === Infinity ? -1 : dp[amount];
+}
+function greedy(coins, amount) {
+  let n = 0; for (const c of [...coins].sort((a, b) => b - a)) { n += Math.floor(amount / c); amount %= c; }
+  return amount ? -1 : n;
+}
+const yen = [1, 5, 10, 50, 100, 500, 1000, 5000, 10000];
+console.log("¥6,789 fewest notes/coins:", minCoins(yen, 6789), "| greedy:", greedy(yen, 6789));
+// Greedy works for real currencies, but not for arbitrary coin systems:
+console.log("coins [1,3,4] for 6: DP", minCoins([1, 3, 4], 6), "vs greedy", greedy([1, 3, 4], 6));
+console.log("impossible:", minCoins([5, 10], 3));
+// Time O(amount × coins), space O(amount).</code></pre>
+
+<h3>Number of ways to make an amount</h3>
+<pre><code class="js" data-run>// Loop coins on the OUTSIDE so each combination is counted once (order doesn't matter).
+function countWays(coins, amount) {
+  const dp = new Array(amount + 1).fill(0); dp[0] = 1;
+  for (const c of coins) for (let a = c; a &lt;= amount; a++) dp[a] += dp[a - c];
+  return dp[amount];
+}
+console.log(countWays([1, 2, 5], 5));          // 4: 5, 2+2+1, 2+1+1+1, 1×5
+console.log(countWays([10, 50, 100], 200));    // ways to make ¥200 from 10/50/100 coins</code></pre>
+
+<h2>0/1 knapsack: choosing campaigns under a budget</h2>
+<p>Each campaign has a cost and an expected value; each can be run at most once. Maximise value within the budget. State: <code>dp[b]</code> = best value with budget b. Iterate budgets <b>downwards</b> so each item is used once.</p>
+<pre><code class="js" data-run>function knapsack(items, budget) {
+  const dp = new Array(budget + 1).fill(0);
+  const choice = items.map(() => new Array(budget + 1).fill(false));
+  items.forEach((it, i) => {
+    for (let b = budget; b >= it.cost; b--) {
+      if (dp[b - it.cost] + it.value > dp[b]) { dp[b] = dp[b - it.cost] + it.value; choice[i][b] = true; }
+    }
+  });
+  // reconstruct which items were chosen
+  const picked = []; let b = budget;
+  for (let i = items.length - 1; i >= 0; i--) if (choice[i][b]) { picked.push(items[i].name); b -= items[i].cost; }
+  return { value: dp[budget], picked: picked.reverse() };
+}
+const campaigns = [
+  { name: "convenience store 5% back", cost: 40, value: 90 },
+  { name: "new user ¥500 bonus", cost: 30, value: 70 },
+  { name: "restaurant points x2", cost: 20, value: 35 },
+  { name: "utility bill raffle", cost: 50, value: 100 },
+];
+console.log(knapsack(campaigns, 100));   // budget in millions of yen
+// Time O(n × budget).</code></pre>
+
+<h2>Edit distance: fuzzy-matching merchant names</h2>
+<p>Reconciliation often has to match "SEVEN-ELEVEN SHIBUYA 2" with "7-ELEVEN SHIBUYA2". Edit distance counts the fewest insertions, deletions and substitutions to turn one string into another. State: <code>dp[i][j]</code> = distance between the first i chars of a and the first j chars of b.</p>
+<pre><code class="js" data-run>function editDistance(a, b) {
+  const prev = Array.from({ length: b.length + 1 }, (_, j) => j);      // keep only two rows: O(min) space
+  for (let i = 1; i &lt;= a.length; i++) {
+    let diag = prev[0]; prev[0] = i;
+    for (let j = 1; j &lt;= b.length; j++) {
+      const tmp = prev[j];
+      prev[j] = a[i - 1] === b[j - 1] ? diag : 1 + Math.min(diag, prev[j], prev[j - 1]);   // replace, delete, insert
+      diag = tmp;
+    }
+  }
+  return prev[b.length];
+}
+const norm = (s) => s.toUpperCase().replace(/SEVEN/g, "7").replace(/[^A-Z0-9]/g, "");
+const ours = "7-Eleven Shibuya 2", theirs = ["SEVEN-ELEVEN SHIBUYA 2", "7-ELEVEN SHINJUKU", "LAWSON SHIBUYA"];
+for (const t of theirs) {
+  const d = editDistance(norm(ours), norm(t));
+  const similarity = 1 - d / Math.max(norm(ours).length, norm(t).length);
+  console.log(t.padEnd(24), "distance", d, "similarity", similarity.toFixed(2));
+}</code></pre>
+
+<h2>State-machine DP: trading with a fee</h2>
+<pre><code class="js" data-run>// Unlimited trades, pay a fee per sale. Two states per day: holding or not holding.
+function maxProfitWithFee(prices, fee) {
+  let cash = 0, hold = -prices[0];
+  for (let i = 1; i &lt; prices.length; i++) {
+    cash = Math.max(cash, hold + prices[i] - fee);   // sell today (or keep not holding)
+    hold = Math.max(hold, cash - prices[i]);         // buy today (or keep holding)
+  }
+  return cash;
+}
+console.log(maxProfitWithFee([1, 3, 2, 8, 4, 9], 2));   // 8</code></pre>
+
+<h2>Longest increasing subsequence in O(n log n)</h2>
+<pre><code class="js" data-run>// tails[k] = smallest possible tail of an increasing subsequence of length k+1
+function lis(nums) {
+  const tails = [];
+  for (const x of nums) {
+    let lo = 0, hi = tails.length;
+    while (lo &lt; hi) { const m = (lo + hi) >> 1; if (tails[m] &lt; x) lo = m + 1; else hi = m; }
+    tails[lo] = x;
+  }
+  return tails.length;
+}
+console.log(lis([10, 9, 2, 5, 3, 7, 101, 18]));   // 4 (2, 3, 7, 18)</code></pre>
+
+<h2>Backtracking</h2>
+<p>Backtracking builds candidates step by step and abandons a path as soon as it can't lead to a solution. Template: choose → explore → un-choose.</p>
+<h3>Which invoices does this payment cover?</h3>
+<p>A customer paid ¥15,700 in one bank transfer without saying which invoices it's for. Find combinations of open invoices that add up exactly. (This is subset-sum: exponential in general, so prune hard and cap the search.)</p>
+<pre><code class="js" data-run>function matchInvoices(invoices, target, maxResults = 5) {
+  const sorted = [...invoices].sort((a, b) => b.amount - a.amount);   // big first: prunes faster
+  const suffix = []; let s = 0;
+  for (let i = sorted.length - 1; i >= 0; i--) { s += sorted[i].amount; suffix[i] = s; }
+  const results = [], pick = [];
+  (function go(i, remaining) {
+    if (results.length >= maxResults) return;
+    if (remaining === 0) { results.push(pick.map((x) => x.id)); return; }
+    if (i === sorted.length || remaining &lt; 0 || suffix[i] &lt; remaining) return;   // can't reach the target any more
+    pick.push(sorted[i]); go(i + 1, remaining - sorted[i].amount); pick.pop();     // take invoice i
+    go(i + 1, remaining);                                                          // skip invoice i
+  })(0, target);
+  return results;
+}
+const open = [{ id: "INV-1", amount: 5200 }, { id: "INV-2", amount: 3000 }, { id: "INV-3", amount: 7500 },
+  { id: "INV-4", amount: 2700 }, { id: "INV-5", amount: 10500 }, { id: "INV-6", amount: 5200 }];
+console.log(JSON.stringify(matchInvoices(open, 15700)));
+console.log(JSON.stringify(matchInvoices(open, 999)));</code></pre>
+
+<h3>Subsets and permutations</h3>
+<pre><code class="js" data-run>function subsets(nums) {
+  const out = [], cur = [];
+  (function go(i) {
+    if (i === nums.length) { out.push([...cur]); return; }
+    cur.push(nums[i]); go(i + 1); cur.pop();
+    go(i + 1);
+  })(0);
+  return out;
+}
+function permutations(nums) {
+  const out = [], used = new Array(nums.length).fill(false), cur = [];
+  (function go() {
+    if (cur.length === nums.length) { out.push([...cur]); return; }
+    nums.forEach((n, i) => { if (used[i]) return; used[i] = true; cur.push(n); go(); cur.pop(); used[i] = false; });
+  })();
+  return out;
+}
+console.log(JSON.stringify(subsets([1, 2, 3])));
+console.log(JSON.stringify(permutations(["A", "B", "C"])));</code></pre>
+
+<h2>Intervals</h2>
+<p><b>Recognise it</b>: anything with start and end times. Almost always: <b>sort by start</b>, then sweep.</p>
+<pre><code class="js" data-run>// Merge overlapping maintenance windows
+function merge(intervals) {
+  const s = [...intervals].sort((a, b) => a[0] - b[0]), out = [];
+  for (const [start, end] of s) {
+    if (out.length &amp;&amp; start &lt;= out[out.length - 1][1]) out[out.length - 1][1] = Math.max(out[out.length - 1][1], end);
+    else out.push([start, end]);
+  }
+  return out;
+}
+console.log(JSON.stringify(merge([[1, 3], [8, 10], [2, 6], [15, 18], [17, 20]])));
+
+// Peak concurrency: how many bank connections are open at once? (= minimum meeting rooms)
+function maxConcurrent(intervals) {
+  const events = [];
+  for (const [s, e] of intervals) { events.push([s, 1], [e, -1]); }
+  events.sort((a, b) => a[0] - b[0] || a[1] - b[1]);   // at equal times, close before open
+  let cur = 0, best = 0;
+  for (const [, d] of events) { cur += d; best = Math.max(best, cur); }
+  return best;
+}
+console.log("peak connections:", maxConcurrent([[0, 30], [5, 10], [15, 20], [10, 25], [25, 40]]));
+
+// Is a new payout window free of conflicts with existing ones?
+const conflicts = (windows, [s, e]) => windows.some(([a, b]) => s &lt; b &amp;&amp; a &lt; e);
+console.log(conflicts([[9, 11], [13, 15]], [11, 13]), conflicts([[9, 11], [13, 15]], [10, 12]));</code></pre>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>In "number of ways" coin change, why must coins be the outer loop?</summary><div>With coins outside, each combination is built in a fixed coin order, so {1,2,2} is counted once. With amounts outside, different orders (1+2+2, 2+1+2…) are counted separately, giving permutations instead of combinations.</div></details>
+<details class="q"><summary>Why does 0/1 knapsack iterate the budget downwards?</summary><div>Going down means dp[b − cost] still holds the value from before this item was considered, so each item is used at most once. Going up would allow reusing the same item (unbounded knapsack).</div></details>
+<details class="q"><summary>The invoice matching search is exponential. How do you keep it practical?</summary><div>Sort descending, prune when the remaining invoices can't reach the target (suffix sums) or the sum overshoots, cap the number of results and the number of invoices considered (e.g. only invoices from that customer, open in the last 90 days), and fall back to manual review.</div></details>
+<details class="q"><summary>What's the first step for almost every interval problem?</summary><div>Sort the intervals by start time (or turn them into sorted start/end events), then sweep through once.</div></details>
+</section>

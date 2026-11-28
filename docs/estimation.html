@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Back-of-the-envelope estimation · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="estimation">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="estimation.html" data-slug="estimation" aria-current="page"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 02 · Start here · about 20 min</div>
+  <h1>Back-of-the-envelope estimation</h1>
+  <p class="lede">The handful of numbers and formulas you need to size a system in five minutes, with a calculator you can run.</p>
+  
+
+<p>Estimation tells you what kind of system you need. A design for 50 requests per second looks very different from one for 50,000. You don't need precise numbers: round aggressively and aim for the right order of magnitude.</p>
+
+<h2 id="numbers-to-memorise">Numbers to memorise</h2>
+<h3 id="time">Time</h3>
+<div class="tbl"><table>
+<tr><th>Unit</th><th class="num">Value</th><th>Shortcut</th></tr>
+<tr><td>Seconds in a day</td><td class="num">86,400</td><td>Use 100,000 (10<sup>5</sup>)</td></tr>
+<tr><td>Seconds in a month</td><td class="num">~2.6 million</td><td>Use 2.5 × 10<sup>6</sup></td></tr>
+<tr><td>Seconds in a year</td><td class="num">~31.5 million</td><td>Use 3 × 10<sup>7</sup></td></tr>
+</table></div>
+
+<h3 id="data-sizes">Data sizes</h3>
+<div class="tbl"><table>
+<tr><th>Unit</th><th class="num">Bytes</th></tr>
+<tr><td>1 KB</td><td class="num">10<sup>3</sup></td></tr>
+<tr><td>1 MB</td><td class="num">10<sup>6</sup></td></tr>
+<tr><td>1 GB</td><td class="num">10<sup>9</sup></td></tr>
+<tr><td>1 TB</td><td class="num">10<sup>12</sup></td></tr>
+<tr><td>1 PB</td><td class="num">10<sup>15</sup></td></tr>
+</table></div>
+
+<h3 id="latency-rough-modern-hardware">Latency (rough, modern hardware)</h3>
+<div class="tbl"><table>
+<tr><th>Operation</th><th class="num">Time</th></tr>
+<tr><td>Read from memory (L1 cache to RAM)</td><td class="num">1–100 ns</td></tr>
+<tr><td>Read 1 MB sequentially from memory</td><td class="num">~10 µs</td></tr>
+<tr><td>Random read from SSD</td><td class="num">~100 µs</td></tr>
+<tr><td>Round trip inside one data centre</td><td class="num">~0.5 ms</td></tr>
+<tr><td>Redis GET over the network</td><td class="num">~0.5–1 ms</td></tr>
+<tr><td>Simple indexed SQL query</td><td class="num">1–5 ms</td></tr>
+<tr><td>Round trip between regions (e.g. Tokyo ↔ Singapore)</td><td class="num">~70 ms</td></tr>
+<tr><td>Round trip across the Pacific</td><td class="num">~100–150 ms</td></tr>
+<tr><td>External card or bank API call</td><td class="num">200 ms – 3 s</td></tr>
+</table></div>
+<div class="callout key"><b>Key idea</b><p>Memory is about 100 times faster than SSD, and SSD is far faster than a network hop to another region. This is why caching works, and why synchronous cross-region writes are expensive.</p></div>
+
+<h3 id="what-one-machine-can-handle-order-of-magnitude">What one machine can handle (order of magnitude)</h3>
+<div class="tbl"><table>
+<tr><th>Component</th><th class="num">Rough capacity</th></tr>
+<tr><td>Stateless API server (Node.js, simple handler)</td><td class="num">1k–10k req/s</td></tr>
+<tr><td>PostgreSQL / MySQL primary, simple writes</td><td class="num">5k–20k writes/s</td></tr>
+<tr><td>PostgreSQL / MySQL reads from indexes</td><td class="num">10k–50k reads/s</td></tr>
+<tr><td>Redis single node</td><td class="num">~100k ops/s</td></tr>
+<tr><td>Kafka partition</td><td class="num">~10k+ msgs/s (more with batching)</td></tr>
+</table></div>
+<p>These depend heavily on hardware and workload. In an interview, say the number and the assumption: "A single Postgres primary handles roughly 10,000 simple writes per second, so 2,000 is comfortable."</p>
+
+<h3 id="availability-the-nines">Availability: the nines</h3>
+<div class="tbl"><table>
+<tr><th>Availability</th><th class="num">Downtime per year</th><th class="num">Per month</th></tr>
+<tr><td>99% ("two nines")</td><td class="num">3.65 days</td><td class="num">7.3 hours</td></tr>
+<tr><td>99.9%</td><td class="num">8.8 hours</td><td class="num">43.8 minutes</td></tr>
+<tr><td>99.95%</td><td class="num">4.4 hours</td><td class="num">21.9 minutes</td></tr>
+<tr><td>99.99%</td><td class="num">52.6 minutes</td><td class="num">4.4 minutes</td></tr>
+<tr><td>99.999%</td><td class="num">5.3 minutes</td><td class="num">26 seconds</td></tr>
+</table></div>
+<p>When components are called one after another, their availability multiplies. Three services at 99.9% each give 0.999 × 0.999 × 0.999 ≈ 99.7%. Redundant copies in parallel do the opposite: two independent copies at 99% give 1 − 0.01 × 0.01 = 99.99%.</p>
+
+<h2 id="the-four-formulas">The four formulas</h2>
+<ol>
+  <li><b>Average QPS</b> = daily requests ÷ 86,400 (use 10<sup>5</sup>).</li>
+  <li><b>Peak QPS</b> = average × peak factor. Use 2–3× for normal traffic, 10× or more for campaigns, salary day or flash sales.</li>
+  <li><b>Storage per year</b> = records per day × bytes per record × 365 (and × replication factor, often 3).</li>
+  <li><b>Bandwidth</b> = QPS × bytes per request.</li>
+</ol>
+
+<h2 id="worked-example-a-mobile-wallet">Worked example: a mobile wallet</h2>
+<p>Assume 50 million registered users, 20% daily active, each making 2 payments a day on average. Campaign peaks are 10× the average.</p>
+<ul>
+  <li>Payments per day: 50M × 0.2 × 2 = <b>20 million</b>.</li>
+  <li>Average write QPS: 20M ÷ 10<sup>5</sup> ≈ <b>200/s</b>.</li>
+  <li>Peak write QPS: 200 × 10 = <b>2,000/s</b>. Each payment writes several rows (two ledger entries, a payment record, an outbox event), so the database sees about <b>8,000–10,000 row writes/s</b> at peak.</li>
+  <li>Reads (balance, history) are usually 10× writes: <b>~20,000 reads/s</b> at peak.</li>
+  <li>Storage: one payment with its ledger entries is about 1 KB. 20M × 1 KB = 20 GB/day, so <b>~7 TB/year</b>, ~21 TB with three replicas.</li>
+</ul>
+<p>What this tells you: one well-tuned database primary might cope with average traffic but is tight at campaign peaks, and 7 TB a year means you need a plan for partitioning and archiving history. Reads should come from replicas or a cache. That's a good set of facts to carry into the design.</p>
+
+<h2 id="a-calculator-you-can-run">A calculator you can run</h2>
+<p>Change the inputs and press Run.</p>
+<pre><code class="js" data-run>// Back-of-the-envelope calculator. Change these inputs.
+const input = {
+  users: 50_000_000,
+  dailyActiveRate: 0.2,
+  actionsPerUserPerDay: 2,
+  peakFactor: 10,
+  rowWritesPerAction: 4,   // payment row + 2 ledger entries + outbox event
+  readToWriteRatio: 10,
+  bytesPerAction: 1_000,
+  replicas: 3,
+};
+
+const SECONDS_PER_DAY = 86_400;
+
+function estimate(i) {
+  const actionsPerDay = i.users * i.dailyActiveRate * i.actionsPerUserPerDay;
+  const avgWriteQps = actionsPerDay / SECONDS_PER_DAY;
+  const peakWriteQps = avgWriteQps * i.peakFactor;
+  const storagePerYearBytes = actionsPerDay * i.bytesPerAction * 365 * i.replicas;
+  return {
+    actionsPerDay: Math.round(actionsPerDay),
+    avgWriteQps: Math.round(avgWriteQps),
+    peakWriteQps: Math.round(peakWriteQps),
+    peakRowWritesPerSec: Math.round(peakWriteQps * i.rowWritesPerAction),
+    peakReadQps: Math.round(peakWriteQps * i.readToWriteRatio),
+    storagePerYearTB: +(storagePerYearBytes / 1e12).toFixed(1),
+  };
+}
+
+const r = estimate(input);
+for (const [k, v] of Object.entries(r)) console.log(k.padEnd(20), v.toLocaleString("en-US"));
+
+// Availability of services called in sequence
+const chain = [0.999, 0.9995, 0.999];
+const total = chain.reduce((a, b) => a * b, 1);
+console.log("\nChain availability:", (total * 100).toFixed(3) + "%");
+console.log("Downtime per year:", ((1 - total) * 365 * 24).toFixed(1), "hours");</code></pre>
+
+<div class="callout tip"><b>Interview tip</b><p>Say your assumptions before you calculate, and round every intermediate result. "Twenty million a day is about two hundred a second" sounds confident; dividing 20,000,000 by 86,400 on the whiteboard wastes a minute.</p></div>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>A system handles 864 million requests a day. What is the average QPS?</summary><div>864M ÷ 86,400 = 10,000 requests per second. With the shortcut: 864M ÷ 10<sup>5</sup> ≈ 8,640, close enough.</div></details>
+<details class="q"><summary>Your payment flow calls an API gateway (99.99%), a payment service (99.95%) and a bank adapter (99.9%) in sequence. What is the best possible availability?</summary><div>0.9999 × 0.9995 × 0.999 ≈ 0.9984, about 99.84%. The weakest dependency dominates, which is why payment systems queue work for slow external partners instead of waiting on them.</div></details>
+<details class="q"><summary>Why should you multiply storage by a replication factor?</summary><div>Production databases keep multiple copies (often three) for durability and availability, so the disk you pay for is several times the logical data size.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="estimation">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="interview-framework.html"><small>Previous</small>The system design interview</a>
+    <a class="pager-next" href="networking-apis.html"><small>Next</small>Networking and API design</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#numbers-to-memorise">Numbers to memorise</a><a class="toc-l3" href="#time">Time</a><a class="toc-l3" href="#data-sizes">Data sizes</a><a class="toc-l3" href="#latency-rough-modern-hardware">Latency (rough, modern hardware)</a><a class="toc-l3" href="#what-one-machine-can-handle-order-of-magnitude">What one machine can handle (order of magnitude)</a><a class="toc-l3" href="#availability-the-nines">Availability: the nines</a><a class="toc-l2" href="#the-four-formulas">The four formulas</a><a class="toc-l2" href="#worked-example-a-mobile-wallet">Worked example: a mobile wallet</a><a class="toc-l2" href="#a-calculator-you-can-run">A calculator you can run</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

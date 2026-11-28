@@ -1,0 +1,183 @@
+<!-- {"title":"Reliability patterns","part":"Building blocks","summary":"Timeouts, retries with backoff, circuit breakers, rate limiting, load shedding, observability and disaster recovery, with working JavaScript for each.","minutes":40} -->
+
+<p>Payment systems depend on banks, card networks and partners you don't control. They will be slow, fail, and return strange errors. Reliability patterns keep one bad dependency from turning into a full outage, and make sure you notice and recover quickly.</p>
+
+<h2>Timeouts: always set one</h2>
+<p>A call without a timeout can hang forever and hold a connection, a thread and the user's request with it. Default timeouts in many HTTP clients are 60 seconds or infinite. Shopify's payments team found much shorter timeouts work better: around <b>1 second to connect and 5 seconds to read</b> for most internal calls.</p>
+<ul>
+  <li>Set timeouts from the latency you measure (p99 plus margin), not from a guess.</li>
+  <li>Use a <b>deadline</b> for the whole request and pass the remaining time down to each call, so inner calls don't outlive the outer request.</li>
+  <li>A timeout doesn't mean failure. The bank may have processed the payment. You must find out (query the status, or reconcile) before retrying with anything other than the same idempotency key.</li>
+</ul>
+
+<h2>Retries with exponential backoff and jitter</h2>
+<p>Retry only errors that may succeed next time (timeouts, 429, 502, 503, 504, connection resets), only for idempotent operations, and only a few times. Wait longer after each attempt, with randomness so thousands of clients don't retry at the same instant.</p>
+<pre><code class="js" data-run>const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+class HttpError extends Error { constructor(status) { super("HTTP " + status); this.status = status; } }
+const RETRYABLE = new Set([408, 429, 500, 502, 503, 504]);
+
+// "Full jitter": wait a random time between 0 and min(cap, base * 2^attempt)
+function backoffDelay(attempt, baseMs = 20, capMs = 1000) {
+  return Math.random() * Math.min(capMs, baseMs * 2 ** attempt);
+}
+
+async function withRetry(fn, { maxAttempts = 4, onRetry } = {}) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await fn(attempt); }
+    catch (err) {
+      const retryable = err.status ? RETRYABLE.has(err.status) : err.name === "TimeoutError";
+      if (!retryable || attempt + 1 >= maxAttempts) throw err;
+      const delay = backoffDelay(attempt);
+      onRetry?.(attempt + 1, err, delay);
+      await sleep(delay);
+    }
+  }
+}
+
+// A bank API that fails twice with 503, then succeeds. The same idempotency key is sent each time.
+let calls = 0;
+const idempotencyKey = "01J9ZQ3K8V6R5W2X1Y0T4N7M3B";
+async function callBank() {
+  calls++;
+  if (calls &lt;= 2) throw new HttpError(503);
+  return { status: "SUCCEEDED", idempotencyKey };
+}
+
+const res = await withRetry(callBank, { onRetry: (n, e, d) => console.log(`retry ${n} after ${e.message}, waiting ${d.toFixed(0)} ms`) });
+console.log("result:", JSON.stringify(res), "after", calls, "calls");
+
+try { await withRetry(async () => { throw new HttpError(422); }); }
+catch (e) { console.log("422 is not retried:", e.message); }</code></pre>
+<div class="callout warn"><b>Pitfall: retry storms</b><p>If each of five layers retries three times, one user action can become 3<sup>5</sup> = 243 calls to the bottom service, exactly when it is already struggling. Retry at one layer only (usually the one closest to the failing dependency), and use a <b>retry budget</b>: retries may add at most, say, 10% extra load.</p></div>
+
+<h2>Circuit breakers</h2>
+<p>When a dependency is clearly down, stop calling it for a while. Fail fast instead of waiting for timeouts, which frees your resources and gives the dependency room to recover.</p>
+<div class="flow">
+  <span class="n">Closed<small>calls pass through</small></span><span class="a">failure rate over threshold</span>
+  <span class="n">Open<small>calls fail fast</small></span><span class="a">after cool-down</span>
+  <span class="n">Half-open<small>allow a few test calls</small></span><span class="a">success → Closed<br>failure → Open</span>
+</div>
+<pre><code class="js" data-run>class CircuitBreaker {
+  constructor({ failureThreshold = 3, coolDownMs = 100, now = () => Date.now() } = {}) {
+    Object.assign(this, { failureThreshold, coolDownMs, now });
+    this.state = "CLOSED"; this.failures = 0; this.openedAt = 0;
+  }
+  async call(fn) {
+    if (this.state === "OPEN") {
+      if (this.now() - this.openedAt &lt; this.coolDownMs) throw new Error("circuit open: failing fast");
+      this.state = "HALF_OPEN";                  // let one trial request through
+    }
+    try {
+      const result = await fn();
+      this.state = "CLOSED"; this.failures = 0;  // healthy again
+      return result;
+    } catch (err) {
+      this.failures++;
+      if (this.state === "HALF_OPEN" || this.failures >= this.failureThreshold) {
+        this.state = "OPEN"; this.openedAt = this.now();
+      }
+      throw err;
+    }
+  }
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let bankUp = false;
+const bank = async () => { if (!bankUp) throw new Error("bank timeout"); return "ok"; };
+const breaker = new CircuitBreaker();
+
+for (let i = 1; i &lt;= 5; i++) {
+  try { await breaker.call(bank); } catch (e) { console.log(`call ${i}: ${e.message}  [${breaker.state}]`); }
+}
+await sleep(120); bankUp = true;                   // cool-down passes, bank recovers
+console.log("after cool-down:", await breaker.call(bank), `[${breaker.state}]`);</code></pre>
+<p>When the circuit to one bank is open, a payment router can send traffic to another acquirer or bank connection, or queue payouts for later. This is called <b>graceful degradation</b>.</p>
+
+<h2>Bulkheads</h2>
+<p>Give each dependency its own limited pool of connections or concurrency slots. If calls to bank A hang, they use up bank A's 50 slots, not the whole server, and payments to bank B keep working. In Node.js you implement this with a per-dependency concurrency limiter (see the promise pool in chapter 27).</p>
+
+<h2>Rate limiting</h2>
+<p>Rate limits protect you from abusive clients, bugs that loop, and your own downstream partners' limits (banks often cap requests per second per connection).</p>
+<div class="tbl"><table>
+<tr><th>Algorithm</th><th>How</th><th>Trait</th></tr>
+<tr><td>Fixed window</td><td>Count per calendar minute</td><td>Simple; allows 2× burst at the window edge</td></tr>
+<tr><td>Sliding window log</td><td>Keep timestamps of recent requests</td><td>Exact; memory per request</td></tr>
+<tr><td>Sliding window counter</td><td>Weighted mix of current and previous window counts</td><td>Close to exact, cheap. Common in practice</td></tr>
+<tr><td>Token bucket</td><td>Tokens refill at a fixed rate; each request takes one</td><td>Allows short bursts up to the bucket size. The most common choice</td></tr>
+<tr><td>Leaky bucket</td><td>Requests queue and leave at a fixed rate</td><td>Smooths output; good for calling a partner with a strict rate</td></tr>
+</table></div>
+<pre><code class="js" data-run>// Token bucket: capacity = max burst, refillPerSec = steady rate.
+class TokenBucket {
+  constructor(capacity, refillPerSec, now = () => Date.now()) {
+    Object.assign(this, { capacity, refillPerSec, now });
+    this.tokens = capacity; this.last = now();
+  }
+  tryTake(cost = 1) {
+    const t = this.now();
+    this.tokens = Math.min(this.capacity, this.tokens + ((t - this.last) / 1000) * this.refillPerSec);
+    this.last = t;
+    if (this.tokens >= cost) { this.tokens -= cost; return true; }
+    return false;
+  }
+}
+
+// Simulated clock so the demo is instant and repeatable
+let clock = 0;
+const bucket = new TokenBucket(5, 2, () => clock);   // burst of 5, then 2 per second
+const timeline = [];
+for (let ms = 0; ms &lt;= 3000; ms += 250) {           // a client sends a request every 250 ms
+  clock = ms;
+  timeline.push(`${(ms / 1000).toFixed(2)}s ${bucket.tryTake() ? "✓" : "✗ 429"}`);
+}
+console.log(timeline.join("\n"));
+console.log("\nIn production keep the bucket in Redis and update it atomically (a Lua script), keyed by user or API key.");</code></pre>
+
+<h2>Load shedding and priorities</h2>
+<p>When you're over capacity, reject some work early and cheaply (HTTP 503 with <code>Retry-After</code>) rather than slowing down everything. Decide what matters most: during a campaign peak, completing payments beats loading the rewards page. Tag requests with a priority at the gateway and shed the lowest first.</p>
+
+<h2>Observability</h2>
+<h3>The four golden signals</h3>
+<div class="tbl"><table>
+<tr><th>Signal</th><th>Payment example</th></tr>
+<tr><td>Latency</td><td>p50, p95, p99 of payment API; measure successes and errors separately</td></tr>
+<tr><td>Traffic</td><td>Payments per second, by method and merchant</td></tr>
+<tr><td>Errors</td><td>Rate of 5xx, declines by reason code, bank timeouts</td></tr>
+<tr><td>Saturation</td><td>DB connection pool use, consumer lag, CPU, queue depth</td></tr>
+</table></div>
+<h3>Business metrics matter more</h3>
+<p>Technical metrics can look fine while money is going wrong. Alert on <b>payment success rate</b> per bank and method, <b>authorisation rate</b> (sudden drops often mean a partner problem), <b>ledger imbalance</b> (should always be zero), <b>reconciliation breaks</b>, and <b>stuck payments</b> (in PENDING longer than expected).</p>
+<h3>Logs, metrics, traces</h3>
+<ul>
+  <li><b>Structured logs</b> (JSON) with payment id, idempotency key, merchant id and trace id on every line, so you can follow one payment across services. Never log card numbers, CVV or full account numbers.</li>
+  <li><b>Metrics</b> for dashboards and alerts.</li>
+  <li><b>Distributed tracing</b> (OpenTelemetry) shows where the time went across services for one request.</li>
+</ul>
+<h3>SLIs, SLOs and error budgets</h3>
+<p>An <b>SLI</b> is a measurement ("percentage of payment requests completing in under 1 s without a server error"). An <b>SLO</b> is the target ("99.95% over 28 days"). The <b>error budget</b> is what's left (0.05%, about 20 minutes a month). When the budget is spent, slow down releases and work on reliability.</p>
+
+<h2>Safe deployments</h2>
+<ul>
+  <li><b>Canary</b>: release to 1–5% of traffic, compare error and success rates with the rest, then expand.</li>
+  <li><b>Blue-green</b>: run the new version beside the old and switch traffic at once, with instant switch-back.</li>
+  <li><b>Feature flags</b>: deploy code dark and turn it on gradually, per merchant or user segment.</li>
+  <li><b>Backwards-compatible database changes</b>: add a column, deploy code that writes both, backfill, switch reads, remove the old column later. Never rename in one step.</li>
+</ul>
+
+<h2>Disaster recovery</h2>
+<div class="tbl"><table>
+<tr><th>Strategy</th><th>RTO</th><th>RPO</th><th>Cost</th></tr>
+<tr><td>Backup and restore</td><td>Hours</td><td>Since last backup</td><td>Low</td></tr>
+<tr><td>Pilot light (minimal copy running)</td><td>Tens of minutes</td><td>Minutes</td><td>Medium</td></tr>
+<tr><td>Warm standby (scaled-down full copy)</td><td>Minutes</td><td>Seconds</td><td>Higher</td></tr>
+<tr><td>Active-active (multi-region)</td><td>Near zero</td><td>Near zero</td><td>Highest; hardest for writes</td></tr>
+</table></div>
+<div class="callout bank"><b>In banking and payments</b><p>Regulators expect documented and <b>tested</b> recovery plans. For the ledger, the target is usually RPO = 0 (synchronous replication to another zone) and an RTO of minutes. A strong interview answer includes practising failover regularly ("game days"), and checking after a failover that the ledger balances and that no payment was left half-done.</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>A call to the bank times out. What do you know about the payment?</summary><div>Nothing for certain. The bank may have processed it. Retry only with the same idempotency key, or query the payment's status. If it remains unknown, mark it UNKNOWN and let reconciliation decide. Never retry as a new payment.</div></details>
+<details class="q"><summary>Why add jitter to exponential backoff?</summary><div>Without jitter, every client that failed at the same moment retries at the same moments, creating synchronized load spikes that keep the dependency down. Randomness spreads retries out.</div></details>
+<details class="q"><summary>What are the three states of a circuit breaker and what happens in each?</summary><div>Closed: calls pass through and failures are counted. Open: calls fail immediately without touching the dependency. Half-open: after a cool-down, a few trial calls go through; success closes the circuit, failure opens it again.</div></details>
+<details class="q"><summary>Which rate limiting algorithm allows short bursts but enforces an average rate?</summary><div>Token bucket. The bucket size sets the maximum burst and the refill rate sets the long-term average.</div></details>
+<details class="q"><summary>Name two business metrics you'd alert on for a payment system.</summary><div>Any two of: payment success or authorisation rate per partner, ledger imbalance (must be zero), reconciliation breaks, number of payments stuck in PENDING beyond the expected time, refund rate spikes.</div></details>
+</section>

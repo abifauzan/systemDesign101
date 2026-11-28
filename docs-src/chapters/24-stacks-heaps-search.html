@@ -1,0 +1,232 @@
+<!-- {"title":"Stacks, heaps, binary search and linked lists","part":"Coding in JavaScript","summary":"Monotonic stacks, a priority queue you can write from memory, binary search on the answer, and the linked list moves interviewers expect.","minutes":45} -->
+
+<h2>Stacks</h2>
+<p><b>Recognise it</b>: matching pairs (brackets, tags), undo, "the most recent unresolved item", parsing expressions.</p>
+<h3>Problem: valid brackets</h3>
+<pre><code class="js" data-run>function isValid(s) {
+  const pairs = { ")": "(", "]": "[", "}": "{" };
+  const stack = [];
+  for (const ch of s) {
+    if ("([{".includes(ch)) stack.push(ch);
+    else if (ch in pairs) { if (stack.pop() !== pairs[ch]) return false; }
+  }
+  return stack.length === 0;
+}
+console.log(isValid("{[()]}"), isValid("([)]"), isValid("(("), isValid(""));</code></pre>
+
+<h3>Monotonic stack: next higher price</h3>
+<p>For each day, how many days until the price is higher? A stack of indices whose answer isn't known yet, kept in decreasing price order. Each index is pushed and popped once: O(n).</p>
+<pre><code class="js" data-run>function daysUntilHigher(prices) {
+  const result = new Array(prices.length).fill(0);
+  const stack = [];                                   // indices with decreasing prices
+  prices.forEach((p, i) => {
+    while (stack.length &amp;&amp; prices[stack[stack.length - 1]] &lt; p) {
+      const j = stack.pop();
+      result[j] = i - j;
+    }
+    stack.push(i);
+  });
+  return result;
+}
+console.log(daysUntilHigher([73, 74, 75, 71, 69, 72, 76, 73]));   // [1,1,4,2,1,1,0,0]</code></pre>
+
+<h3>Problem: evaluate an expression (calculator)</h3>
+<pre><code class="js" data-run>// + - * / and parentheses, integer division toward zero. One pass with a stack per bracket level.
+function calculate(s) {
+  let i = 0;
+  function parse() {
+    const stack = []; let num = 0, op = "+";
+    while (i &lt; s.length) {
+      const ch = s[i++];
+      if (ch >= "0" &amp;&amp; ch &lt;= "9") num = num * 10 + Number(ch);
+      if (ch === "(") num = parse();
+      if ("+-*/)".includes(ch) || i === s.length) {
+        if (op === "+") stack.push(num);
+        else if (op === "-") stack.push(-num);
+        else if (op === "*") stack.push(stack.pop() * num);
+        else if (op === "/") stack.push(Math.trunc(stack.pop() / num));
+        op = ch; num = 0;
+        if (ch === ")") break;
+      }
+    }
+    return stack.reduce((a, b) => a + b, 0);
+  }
+  return parse();
+}
+console.log(calculate("1500 - 2*(100+50) / 3"), calculate("2*(3+4)*5"), calculate("7/2"));</code></pre>
+
+<h2>Heaps (priority queues)</h2>
+<p><b>Recognise it</b>: "top k", "k smallest", "merge k sorted", "always process the next earliest/cheapest", scheduling. JavaScript has no built-in heap, so learn this one:</p>
+<pre><code class="js" data-run>class Heap {
+  constructor(compare = (a, b) => a - b) { this.a = []; this.cmp = compare; }   // min-heap by default
+  get size() { return this.a.length; }
+  peek() { return this.a[0]; }
+  push(x) {
+    const a = this.a; a.push(x);
+    let i = a.length - 1;
+    while (i > 0) {                                   // sift up
+      const p = (i - 1) >> 1;
+      if (this.cmp(a[i], a[p]) >= 0) break;
+      [a[i], a[p]] = [a[p], a[i]]; i = p;
+    }
+  }
+  pop() {
+    const a = this.a; if (!a.length) return undefined;
+    const top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last; let i = 0;
+      for (;;) {                                        // sift down
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l &lt; a.length &amp;&amp; this.cmp(a[l], a[m]) &lt; 0) m = l;
+        if (r &lt; a.length &amp;&amp; this.cmp(a[r], a[m]) &lt; 0) m = r;
+        if (m === i) break;
+        [a[i], a[m]] = [a[m], a[i]]; i = m;
+      }
+    }
+    return top;
+  }
+}
+// push and pop are O(log n); peek is O(1).
+const h = new Heap();
+[5, 3, 8, 1, 9, 2].forEach((x) => h.push(x));
+const out = []; while (h.size) out.push(h.pop());
+console.log(out);
+globalThis.Heap = Heap;   // reuse in the next examples on this page</code></pre>
+
+<h3>Problem: top k merchants by volume, O(n log k)</h3>
+<pre><code class="js" data-run>// Keep a min-heap of size k: the smallest of the current top k sits on top and is evicted first.
+const Heap = globalThis.Heap; if (!Heap) throw new Error("Press Run on the Heap class example above first.");
+function topKByVolume(volumes, k) {
+  const heap = new Heap((a, b) => a[1] - b[1]);
+  for (const entry of Object.entries(volumes)) {
+    heap.push(entry);
+    if (heap.size > k) heap.pop();
+  }
+  const res = []; while (heap.size) res.push(heap.pop());
+  return res.reverse();
+}
+console.log(JSON.stringify(topKByVolume({ lawson: 820, famima: 640, "7eleven": 990, starbucks: 310, uniqlo: 700 }, 3)));</code></pre>
+
+<h3>Problem: merge k sorted settlement files</h3>
+<pre><code class="js" data-run>// Each file is sorted by time. Merge them all: heap holds the next item of each file. O(N log k).
+const Heap = globalThis.Heap; if (!Heap) throw new Error("Press Run on the Heap class example above first.");
+function mergeK(files) {
+  const heap = new Heap((a, b) => a.item.t - b.item.t);
+  files.forEach((f, fi) => f.length &amp;&amp; heap.push({ item: f[0], fi, idx: 0 }));
+  const out = [];
+  while (heap.size) {
+    const { item, fi, idx } = heap.pop();
+    out.push(item.id);
+    if (idx + 1 &lt; files[fi].length) heap.push({ item: files[fi][idx + 1], fi, idx: idx + 1 });
+  }
+  return out;
+}
+console.log(mergeK([
+  [{ id: "a1", t: 1 }, { id: "a2", t: 7 }],
+  [{ id: "b1", t: 2 }, { id: "b2", t: 3 }, { id: "b3", t: 10 }],
+  [{ id: "c1", t: 5 }],
+]).join(" "));</code></pre>
+
+<h3>Problem: process payout jobs by priority, then arrival</h3>
+<pre><code class="js" data-run>const Heap = globalThis.Heap;
+const jobs = new Heap((a, b) => a.priority - b.priority || a.seq - b.seq);   // 0 = most urgent
+let seq = 0;
+const add = (name, priority) => jobs.push({ name, priority, seq: seq++ });
+add("weekly merchant payout", 2); add("fraud refund", 0); add("salary disbursement", 1); add("another fraud refund", 0);
+const order = []; while (jobs.size) order.push(jobs.pop().name);
+console.log(order.join(" → "));</code></pre>
+
+<h2>Binary search</h2>
+<p><b>Recognise it</b>: sorted data, or a yes/no question that flips once as a number grows ("can we finish with capacity x?"). Each step halves the range: O(log n).</p>
+<h3>The two templates</h3>
+<pre><code class="js" data-run>// 1. Exact match
+function search(a, target) {
+  let lo = 0, hi = a.length - 1;
+  while (lo &lt;= hi) {
+    const mid = lo + ((hi - lo) >> 1);
+    if (a[mid] === target) return mid;
+    if (a[mid] &lt; target) lo = mid + 1; else hi = mid - 1;
+  }
+  return -1;
+}
+// 2. Lower bound: first index with a[i] >= target (insertion point). Most useful in practice.
+function lowerBound(a, target) {
+  let lo = 0, hi = a.length;
+  while (lo &lt; hi) {
+    const mid = (lo + hi) >> 1;
+    if (a[mid] &lt; target) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+const times = [100, 205, 205, 310, 480, 900];
+console.log(search(times, 310), search(times, 311));
+console.log("first payment at or after t=205:", lowerBound(times, 205), "| after t=500:", lowerBound(times, 500));</code></pre>
+
+<h3>Binary search on the answer</h3>
+<p>Problem: payments must be processed in order, over at most <code>days</code> days. What is the minimum daily processing capacity? Capacity too small → needs too many days; the answer flips once, so binary search it.</p>
+<pre><code class="js" data-run>function minCapacity(batches, days) {
+  const daysNeeded = (cap) => {
+    let d = 1, load = 0;
+    for (const b of batches) { if (load + b > cap) { d++; load = 0; } load += b; }
+    return d;
+  };
+  let lo = Math.max(...batches), hi = batches.reduce((a, b) => a + b, 0);
+  while (lo &lt; hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (daysNeeded(mid) &lt;= days) hi = mid; else lo = mid + 1;
+  }
+  return lo;
+}
+console.log(minCapacity([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5));   // 15
+console.log(minCapacity([3, 2, 2, 4, 1, 4], 3));                 // 6
+// O(n log S), where S is the sum of the batches.</code></pre>
+
+<h3>Problem: look up the FX rate in force at a time</h3>
+<pre><code class="js" data-run>// Rates change at known times; find the rate effective at time t (last change at or before t).
+const rates = [{ t: 0, rate: "151.20" }, { t: 600, rate: "151.35" }, { t: 1200, rate: "150.90" }, { t: 1800, rate: "151.05" }];
+function rateAt(t) {
+  let lo = 0, hi = rates.length;            // find first index with rates[i].t > t
+  while (lo &lt; hi) { const mid = (lo + hi) >> 1; if (rates[mid].t &lt;= t) lo = mid + 1; else hi = mid; }
+  return lo === 0 ? null : rates[lo - 1].rate;
+}
+console.log(rateAt(0), rateAt(599), rateAt(600), rateAt(5000), rateAt(-1));</code></pre>
+
+<h2>Linked lists</h2>
+<p>Less common in modern interviews but still asked. The key techniques: a dummy head node, and slow/fast pointers.</p>
+<pre><code class="js" data-run>class Node { constructor(val, next = null) { this.val = val; this.next = next; } }
+const fromArray = (arr) => arr.reduceRight((next, v) => new Node(v, next), null);
+const toArray = (head) => { const a = []; for (let n = head; n; n = n.next) a.push(n.val); return a; };
+
+// Reverse in place: O(n), O(1)
+function reverse(head) {
+  let prev = null;
+  while (head) { const next = head.next; head.next = prev; prev = head; head = next; }
+  return prev;
+}
+// Merge two sorted lists using a dummy head
+function merge(a, b) {
+  const dummy = new Node(0); let t = dummy;
+  while (a &amp;&amp; b) { if (a.val &lt;= b.val) { t.next = a; a = a.next; } else { t.next = b; b = b.next; } t = t.next; }
+  t.next = a || b;
+  return dummy.next;
+}
+// Cycle detection (Floyd): fast moves 2, slow moves 1; they meet if there's a cycle
+function hasCycle(head) {
+  let slow = head, fast = head;
+  while (fast &amp;&amp; fast.next) { slow = slow.next; fast = fast.next.next; if (slow === fast) return true; }
+  return false;
+}
+// Middle node
+function middle(head) { let s = head, f = head; while (f &amp;&amp; f.next) { s = s.next; f = f.next.next; } return s.val; }
+
+console.log(toArray(reverse(fromArray([1, 2, 3, 4]))));
+console.log(toArray(merge(fromArray([1, 4, 9]), fromArray([2, 3, 10]))));
+const loop = fromArray([1, 2, 3]); loop.next.next.next = loop.next;
+console.log("cycle:", hasCycle(loop), hasCycle(fromArray([1, 2, 3])), "| middle of 1..5:", middle(fromArray([1, 2, 3, 4, 5])));</code></pre>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why is "top k" with a min-heap of size k O(n log k) and not O(n log n)?</summary><div>The heap never holds more than k items, so each push and pop costs O(log k), done n times.</div></details>
+<details class="q"><summary>When can you binary search on the answer?</summary><div>When there's a monotonic yes/no check: if capacity x works, every larger capacity also works. Then search for the smallest x that works.</div></details>
+<details class="q"><summary>Why does a monotonic stack solution run in O(n) despite the inner while loop?</summary><div>Each index is pushed once and popped at most once, so across the whole run the inner loop does at most n pops in total.</div></details>
+</section>

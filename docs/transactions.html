@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Transactions, isolation and locking · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="transactions">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="transactions.html" data-slug="transactions" aria-current="page"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 07 · Building blocks · about 35 min</div>
+  <h1>Transactions, isolation and locking</h1>
+  <p class="lede">ACID, the anomalies that lose money, isolation levels, and the three safe ways to update a balance.</p>
+  
+
+<p>Two people tapping "Pay" at the same moment on the same account is the most common way payment systems lose money. This chapter explains what goes wrong and the techniques that stop it. It's one of the most important chapters for a fintech interview.</p>
+
+<h2 id="acid-in-plain-words">ACID in plain words</h2>
+<div class="tbl"><table>
+<tr><th>Letter</th><th>Meaning</th><th>Payment example</th></tr>
+<tr><td><b>Atomicity</b></td><td>All of the transaction happens or none of it does.</td><td>Debit Alice and credit Bob together, never only one side.</td></tr>
+<tr><td><b>Consistency</b></td><td>Rules (constraints) hold before and after.</td><td>Balance never below zero; debits equal credits.</td></tr>
+<tr><td><b>Isolation</b></td><td>Concurrent transactions don't see each other's half-finished work.</td><td>Two payments from the same account don't both see the old balance.</td></tr>
+<tr><td><b>Durability</b></td><td>Once committed, it survives crashes.</td><td>A confirmed payment is still there after a power cut.</td></tr>
+</table></div>
+
+<h2 id="anomalies-how-concurrency-breaks-things">Anomalies: how concurrency breaks things</h2>
+<h3 id="lost-update-the-classic-double-spend">Lost update: the classic double-spend</h3>
+<p>Alice has ¥1,000. Two payments of ¥800 arrive at the same time. Both read the balance, both see ¥1,000, both decide there's enough, both write ¥200. Alice spent ¥1,600 from ¥1,000. Run it:</p>
+<pre><code class="js" data-run>// A tiny "database" with async reads and writes, so requests can interleave like real ones.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const db = { accounts: new Map([["alice", { balance: 1000, version: 1 }]]) };
+const read = async (id) => { await sleep(5); return { ...db.accounts.get(id) }; };
+const write = async (id, row) => { await sleep(5); db.accounts.set(id, row); };
+
+// BROKEN: read, check, then write
+async function payNaive(id, amount) {
+  const acct = await read(id);
+  if (acct.balance &lt; amount) return "declined";
+  await write(id, { ...acct, balance: acct.balance - amount });
+  return "approved";
+}
+
+const results = await Promise.all([payNaive("alice", 800), payNaive("alice", 800)]);
+console.log(results, "final balance:", db.accounts.get("alice").balance);
+console.log("Money spent:", 800 * results.filter((r) => r === "approved").length, "from a balance of 1000");</code></pre>
+
+<h3 id="the-other-anomalies">The other anomalies</h3>
+<div class="tbl"><table>
+<tr><th>Anomaly</th><th>What happens</th></tr>
+<tr><td>Dirty read</td><td>You read another transaction's uncommitted change, and it later rolls back.</td></tr>
+<tr><td>Non-repeatable read</td><td>You read a row twice in one transaction and get different values.</td></tr>
+<tr><td>Phantom read</td><td>You run the same query twice and new rows appear (e.g. "sum of today's withdrawals").</td></tr>
+<tr><td>Lost update</td><td>Two read-modify-write cycles overwrite each other (above).</td></tr>
+<tr><td>Write skew</td><td>Two transactions each check a condition over several rows, then update different rows, together breaking the rule. Example: a daily limit of ¥100,000 checked by summing today's payments; two concurrent ¥60,000 payments both see ¥0 used.</td></tr>
+</table></div>
+
+<h2 id="isolation-levels">Isolation levels</h2>
+<div class="tbl"><table>
+<tr><th>Level</th><th>Prevents</th><th>Still allows</th><th>Notes</th></tr>
+<tr><td>Read uncommitted</td><td>(almost nothing)</td><td>Dirty reads</td><td>Not really used.</td></tr>
+<tr><td>Read committed</td><td>Dirty reads</td><td>Non-repeatable reads, phantoms, lost updates, write skew</td><td>Default in PostgreSQL and Oracle.</td></tr>
+<tr><td>Repeatable read / snapshot</td><td>Non-repeatable reads; lost updates in PostgreSQL</td><td>Write skew</td><td>Default in MySQL InnoDB.</td></tr>
+<tr><td>Serializable</td><td>Everything</td><td>Nothing</td><td>Safest. Transactions may fail with a serialization error and must be retried.</td></tr>
+</table></div>
+<div class="callout key"><b>Key idea</b><p>The default level in most databases does <b>not</b> prevent lost updates or write skew. You must protect balance updates explicitly with one of the three techniques below, or run those transactions as serializable with retries.</p></div>
+
+<h2 id="three-safe-ways-to-update-a-balance">Three safe ways to update a balance</h2>
+
+<h3 id="1-atomic-conditional-update-simplest-often-best">1. Atomic conditional update (simplest, often best)</h3>
+<p>Let the database do the check and the change in one statement. The row is locked for the duration of the statement, so two updates can't interleave.</p>
+<pre class="plain">UPDATE accounts
+SET    balance = balance - 800
+WHERE  id = 'alice' AND balance >= 800
+RETURNING balance;
+-- 1 row updated  → approved
+-- 0 rows updated → declined (insufficient funds)</pre>
+
+<h3 id="2-pessimistic-locking-select-for-update">2. Pessimistic locking (SELECT … FOR UPDATE)</h3>
+<p>Lock the row when you read it. Other transactions wanting the same row wait until you commit. Use it when you need to read, run logic in your code, then write, all inside one transaction.</p>
+<pre class="plain">BEGIN;
+SELECT balance FROM accounts WHERE id = 'alice' FOR UPDATE;  -- others now wait
+-- application checks limits, fees, risk rules…
+UPDATE accounts SET balance = balance - 800 WHERE id = 'alice';
+INSERT INTO ledger_entries (…) VALUES (…);
+COMMIT;                                                      -- lock released</pre>
+
+<h3 id="3-optimistic-locking-version-column">3. Optimistic locking (version column)</h3>
+<p>Don't lock. Read the row with its version, and when you write, require that the version hasn't changed. If it has, someone else got there first: re-read and retry.</p>
+<pre class="plain">UPDATE accounts SET balance = 200, version = version + 1
+WHERE id = 'alice' AND version = 7;   -- 0 rows → conflict, retry</pre>
+
+<pre><code class="js" data-run>// Fixing the double-spend with optimistic locking (compare-and-set on a version number).
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const db = { accounts: new Map([["alice", { balance: 1000, version: 1 }]]) };
+const read = async (id) => { await sleep(5); return { ...db.accounts.get(id) }; };
+
+// Like: UPDATE … SET balance=$1, version=version+1 WHERE id=$2 AND version=$3
+async function compareAndSet(id, expectedVersion, newBalance) {
+  await sleep(5);
+  const cur = db.accounts.get(id);
+  if (cur.version !== expectedVersion) return false;      // 0 rows updated
+  db.accounts.set(id, { balance: newBalance, version: cur.version + 1 });
+  return true;                                             // 1 row updated
+}
+
+async function payOptimistic(id, amount, maxRetries = 3) {
+  for (let attempt = 1; attempt &lt;= maxRetries; attempt++) {
+    const acct = await read(id);
+    if (acct.balance &lt; amount) return `declined (attempt ${attempt})`;
+    if (await compareAndSet(id, acct.version, acct.balance - amount)) return `approved (attempt ${attempt})`;
+    // someone changed the row since we read it: loop and re-read
+  }
+  return "failed: too much contention";
+}
+
+const results = await Promise.all([payOptimistic("alice", 800), payOptimistic("alice", 800)]);
+console.log(results, "final:", db.accounts.get("alice"));</code></pre>
+
+<h3 id="which-one-to-choose">Which one to choose</h3>
+<div class="tbl"><table>
+<tr><th>Technique</th><th>Best when</th><th>Downside</th></tr>
+<tr><td>Atomic conditional update</td><td>The rule fits in SQL (balance ≥ amount)</td><td>Complex business logic doesn't fit in one statement</td></tr>
+<tr><td>Pessimistic lock</td><td>High contention on the same row; logic in code</td><td>Waiting; deadlocks if locks are taken in different orders</td></tr>
+<tr><td>Optimistic lock</td><td>Low contention (most personal accounts)</td><td>Lots of retries on hot rows like a merchant's account</td></tr>
+</table></div>
+
+<h2 id="deadlocks-and-lock-ordering">Deadlocks and lock ordering</h2>
+<p>Transfer A: Alice → Bob locks Alice then Bob. Transfer B: Bob → Alice locks Bob then Alice. Each waits for the other forever. Databases detect this and kill one transaction, but it's better to avoid it: <b>always lock accounts in a fixed order</b>, such as ascending account id.</p>
+<pre><code class="js" data-run>// Lock ordering: whatever the transfer direction, lock the lower id first.
+function lockOrder(fromId, toId) {
+  return [fromId, toId].sort(); // both transfers lock in the same order → no deadlock
+}
+console.log("alice → bob locks", lockOrder("alice", "bob"));
+console.log("bob → alice locks", lockOrder("bob", "alice"));
+
+// SQL equivalent, one statement locks both rows in id order:
+// SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR UPDATE;</code></pre>
+
+<h2 id="write-skew-and-limits">Write skew and limits</h2>
+<p>A daily spending limit checks a sum over many rows, so locking one row isn't enough. Options:</p>
+<ul>
+  <li>Keep a counter row per user per day (<code>daily_spend(user_id, date, total)</code>) and update it with an atomic conditional update: <code>SET total = total + $amt WHERE total + $amt &lt;= $limit</code>. Now the limit is protected by a single-row lock.</li>
+  <li>Lock the user's account row with <code>FOR UPDATE</code> before summing, so all payments for that user run one at a time.</li>
+  <li>Run the transaction at serializable isolation and retry on serialization failure.</li>
+</ul>
+
+<div class="callout bank"><b>In banking and payments</b><p>Core banking systems often keep balances in two forms: the <b>ledger balance</b> (sum of posted entries) and the <b>available balance</b> (ledger balance minus holds for pending card authorisations). Authorisation checks the available balance. When you design a wallet, mention holds: a card authorisation reserves money now and is captured or released later (chapter 11).</p></div>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>Does PostgreSQL's default isolation level prevent the double-spend in the first example?</summary><div>No. Read committed allows lost updates when you read the balance and write it back in separate statements. Use an atomic conditional update, SELECT … FOR UPDATE, a version check, or serializable isolation with retries.</div></details>
+<details class="q"><summary>Write a single SQL statement that deducts ¥500 only if the balance allows it.</summary><div><code>UPDATE accounts SET balance = balance - 500 WHERE id = $1 AND balance >= 500 RETURNING balance;</code> Zero rows updated means insufficient funds.</div></details>
+<details class="q"><summary>When is optimistic locking a bad choice?</summary><div>When many transactions update the same row at once, such as a popular merchant's account during a campaign. Most attempts conflict and retry, wasting work. Use pessimistic locks, sub-accounts, or batching for hot rows.</div></details>
+<details class="q"><summary>How do you avoid deadlocks in transfers between two accounts?</summary><div>Always acquire locks in a global order (for example by ascending account id), regardless of which account is the sender.</div></details>
+<details class="q"><summary>What is write skew? Give a payment example.</summary><div>Two transactions read an overlapping set of rows, each makes a decision that's valid alone, and they write different rows, breaking a rule together. Example: two concurrent payments each sum today's spending, both see room under the daily limit, both insert, and the total exceeds the limit.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="transactions">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="databases.html"><small>Previous</small>Databases: indexes, replication and sharding</a>
+    <a class="pager-next" href="messaging.html"><small>Next</small>Queues, streams and events</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#acid-in-plain-words">ACID in plain words</a><a class="toc-l2" href="#anomalies-how-concurrency-breaks-things">Anomalies: how concurrency breaks things</a><a class="toc-l3" href="#lost-update-the-classic-double-spend">Lost update: the classic double-spend</a><a class="toc-l3" href="#the-other-anomalies">The other anomalies</a><a class="toc-l2" href="#isolation-levels">Isolation levels</a><a class="toc-l2" href="#three-safe-ways-to-update-a-balance">Three safe ways to update a balance</a><a class="toc-l3" href="#1-atomic-conditional-update-simplest-often-best">1. Atomic conditional update (simplest, often best)</a><a class="toc-l3" href="#2-pessimistic-locking-select-for-update">2. Pessimistic locking (SELECT … FOR UPDATE)</a><a class="toc-l3" href="#3-optimistic-locking-version-column">3. Optimistic locking (version column)</a><a class="toc-l3" href="#which-one-to-choose">Which one to choose</a><a class="toc-l2" href="#deadlocks-and-lock-ordering">Deadlocks and lock ordering</a><a class="toc-l2" href="#write-skew-and-limits">Write skew and limits</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

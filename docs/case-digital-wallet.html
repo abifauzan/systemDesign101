@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Case study: design a digital wallet · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="case-digital-wallet">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="case-digital-wallet.html" data-slug="case-digital-wallet" aria-current="page"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 19 · Case studies · about 40 min</div>
+  <h1>Case study: design a digital wallet</h1>
+  <p class="lede">A full walkthrough of a mobile wallet with top-ups, peer-to-peer transfers, merchant payments and bank withdrawals, built on a double-entry ledger.</p>
+  
+
+<div class="callout key"><b>The prompt</b><p>"Design a mobile wallet like the ones popular in Japan and Indonesia. Users top up from their bank, send money to friends, pay merchants, and withdraw back to the bank."</p></div>
+
+<h2 id="1-requirements">1. Requirements</h2>
+<div class="grid2">
+  <div class="box"><h4>Functional</h4><ul>
+    <li>Top up from a linked bank account or card.</li>
+    <li>Send money to another user (P2P).</li>
+    <li>Pay merchants (QR, covered in depth in chapter 20).</li>
+    <li>Withdraw to a bank account.</li>
+    <li>See balance and transaction history.</li>
+  </ul></div>
+  <div class="box"><h4>Non-functional</h4><ul>
+    <li>Balances are always correct; never negative; no double spend.</li>
+    <li>P2P and merchant payments complete in under 1 s (p99).</li>
+    <li>99.95%+ availability for payments.</li>
+    <li>Limits by KYC level; full audit trail.</li>
+    <li>Customer money safeguarded and provable at any time.</li>
+  </ul></div>
+</div>
+
+<h2 id="2-estimates">2. Estimates</h2>
+<ul>
+  <li>60M users, 15M daily active, 2 payments each → 30M payments/day → ~350/s average, <b>~5,000/s at campaign peaks</b>.</li>
+  <li>Balance reads: home screen opens ~10× per payment → 50,000/s at peak, served from replicas or cache (display only).</li>
+  <li>Ledger: 2–4 postings per payment → ~20,000 posting inserts/s at peak. Above a single primary's comfort zone: shard the ledger by account.</li>
+</ul>
+
+<h2 id="3-api">3. API</h2>
+<pre class="plain">POST /v1/topups          Idempotency-Key  { sourceId, amount }        → 202 { topupId, status: PENDING }
+POST /v1/transfers       Idempotency-Key  { toUserId, amount, memo }  → 201 { transferId, status: COMPLETED }
+POST /v1/withdrawals     Idempotency-Key  { bankAccountId, amount }   → 202 { withdrawalId, status: PENDING }
+GET  /v1/wallet                                                       → { balances: [{ type, amount }], limits }
+GET  /v1/wallet/transactions?cursor=…</pre>
+<p>Note the asymmetry: P2P is synchronous (an internal ledger transfer), while top-up and withdrawal return 202 because a bank is involved.</p>
+
+<h2 id="4-high-level-design">4. High-level design</h2>
+<div class="flow">
+  <span class="n ext">App</span><span class="a"></span>
+  <span class="n">Gateway<small>auth, rate limit</small></span><span class="a"></span>
+  <span class="n">Wallet service<small>transfers, limits</small></span><span class="a"></span>
+  <span class="n">Ledger service<small>sharded by account</small></span>
+</div>
+<div class="flow">
+  <span class="n">Funding service<small>top-up / withdrawal sagas</small></span><span class="a"></span>
+  <span class="n">Bank adapters<small>per bank, egress IPs</small></span><span class="a"></span>
+  <span class="n ext">Banks / Zengin / BI-FAST</span>
+</div>
+<div class="flow">
+  <span class="n">Ledger outbox</span><span class="a">Kafka</span>
+  <span class="n">History read model · Notifications · AML monitoring · Rewards · Reconciliation</span>
+</div>
+<ul>
+  <li><b>Wallet service</b>: business rules (limits, KYC level, frozen accounts), orchestration of internal transfers.</li>
+  <li><b>Ledger service</b>: the only component that changes balances. Double-entry, append-only, idempotent by entry key.</li>
+  <li><b>Funding service</b>: top-up and withdrawal sagas with banks (chapter 15).</li>
+  <li><b>History read model</b>: built from ledger events into a store optimised for "my last 50 transactions" with merchant names and icons. Separate from the ledger so heavy reads don't touch it (this is CQRS: separate write and read models).</li>
+</ul>
+
+<h2 id="5-deep-dives">5. Deep dives</h2>
+<h3 id="deep-dive-1-a-p2p-transfer-step-by-step">Deep dive 1: a P2P transfer, step by step</h3>
+<ol class="seq">
+  <li><span class="who">Wallet svc</span><span>Check idempotency key; check sender's KYC limits and daily counter (atomic conditional update, chapter 07); check receiver exists and isn't frozen; risk check.</span></li>
+  <li><span class="who">Ledger</span><span>If both accounts on one shard: one transaction locks both rows in id order, checks the sender's balance, inserts postings, updates balances, writes outbox.</span></li>
+  <li><span class="who">Ledger</span><span>If on different shards: debit sender into <code>clearing:shardA</code> locally (money can't be double-spent), outbox event credits receiver from <code>clearing:shardB</code> idempotently (chapter 15).</span></li>
+  <li><span class="who">Response</span><span>201 COMPLETED once the sender's side is committed. Receiver sees it within milliseconds; push notification via Kafka consumer.</span></li>
+</ol>
+
+<h3 id="deep-dive-2-balance-types">Deep dive 2: balance types</h3>
+<p>Many wallets keep several kinds of balance: withdrawable money (requires verified identity), money that can be spent but not withdrawn, and promotional points with expiry dates. Model each as its own ledger account per user, with a <b>spend order</b> rule (e.g. points first, then non-withdrawable, then withdrawable). A payment can debit several of the user's accounts in one entry. Points expiry is a scheduled job posting entries from the user's points account to an "expired points" account.</p>
+
+<h3 id="deep-dive-3-top-up-from-a-bank">Deep dive 3: top-up from a bank</h3>
+<ol>
+  <li>Create top-up PENDING. Ask the bank to debit the user's linked account (direct debit API), with our top-up id as reference.</li>
+  <li>Bank confirms synchronously or by callback. On success: ledger entry debit <code>cash_at_bank</code> (or <code>bank_receivable</code> if the money arrives later), credit user wallet.</li>
+  <li>For card top-ups, credit immediately but watch the chargeback risk: new users may get lower limits on card-funded balances, or a short hold before withdrawal.</li>
+  <li>Daily reconciliation against the bank statement confirms every top-up actually arrived.</li>
+</ol>
+
+<h3 id="deep-dive-4-campaign-peaks-and-hot-accounts">Deep dive 4: campaign peaks and hot accounts</h3>
+<ul>
+  <li>Cashback campaigns can multiply traffic by 10–20× within minutes. Pre-scale before announced campaigns; load-test with realistic data; shed non-payment traffic first.</li>
+  <li>The campaign's funding account (where cashback comes from) is touched by every rewarded payment: split it into many sub-accounts, or credit rewards asynchronously in batches a few seconds after the payment, with an idempotent reward id per payment.</li>
+  <li>Display balances are served from a cache updated by ledger events; authorisation always reads the ledger shard.</li>
+</ul>
+
+<h3 id="deep-dive-5-proving-safeguarding">Deep dive 5: proving safeguarding</h3>
+<p>A daily job sums every user wallet liability and compares it with the balances of the safeguarded bank accounts (from bank statements). Any shortfall is an incident. Because the ledger is double-entry, this is one query on account types, not a forensic exercise.</p>
+
+<h2 id="6-failure-modes">6. Failure modes</h2>
+<div class="tbl"><table>
+<tr><th>Failure</th><th>Handling</th></tr>
+<tr><td>One ledger shard down</td><td>Users on that shard can't pay; others unaffected. Failover to its sync replica. This is why shards are worth it: smaller blast radius.</td></tr>
+<tr><td>Bank adapter down</td><td>Top-ups and withdrawals for that bank queue up; P2P and merchant payments keep working.</td></tr>
+<tr><td>Kafka lag</td><td>History and notifications delayed; balances correct. Show "updating" in the app.</td></tr>
+<tr><td>Region failure</td><td>Accounts have a home region; fail over after replication catches up; payments paused for those users for minutes, never processed in two regions at once.</td></tr>
+</table></div>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>Why is P2P synchronous while withdrawals return 202?</summary><div>P2P is an internal ledger transfer between accounts we control, so it can complete in one transaction. Withdrawals depend on an external bank, which may take seconds to days and can fail later.</div></details>
+<details class="q"><summary>Why keep a separate history read model instead of querying the ledger?</summary><div>History reads are far more frequent and need extra data (merchant names, icons, search). A separate read model scales independently and keeps heavy read queries away from the ledger's write path.</div></details>
+<details class="q"><summary>How do you stop a cashback campaign's funding account from becoming a bottleneck?</summary><div>Split it into sub-accounts chosen at random, or post rewards asynchronously in small batches with an idempotent reward id per payment, so payments themselves don't wait on it.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="case-digital-wallet">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="case-payment-system.html"><small>Previous</small>Case study: design a payment system</a>
+    <a class="pager-next" href="case-qr-campaign.html"><small>Next</small>Case study: QR payments at campaign peak</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#1-requirements">1. Requirements</a><a class="toc-l2" href="#2-estimates">2. Estimates</a><a class="toc-l2" href="#3-api">3. API</a><a class="toc-l2" href="#4-high-level-design">4. High-level design</a><a class="toc-l2" href="#5-deep-dives">5. Deep dives</a><a class="toc-l3" href="#deep-dive-1-a-p2p-transfer-step-by-step">Deep dive 1: a P2P transfer, step by step</a><a class="toc-l3" href="#deep-dive-2-balance-types">Deep dive 2: balance types</a><a class="toc-l3" href="#deep-dive-3-top-up-from-a-bank">Deep dive 3: top-up from a bank</a><a class="toc-l3" href="#deep-dive-4-campaign-peaks-and-hot-accounts">Deep dive 4: campaign peaks and hot accounts</a><a class="toc-l3" href="#deep-dive-5-proving-safeguarding">Deep dive 5: proving safeguarding</a><a class="toc-l2" href="#6-failure-modes">6. Failure modes</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

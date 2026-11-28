@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Classic problems in brief · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="classic-problems">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="classic-problems.html" data-slug="classic-problems" aria-current="page"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 21 · Case studies · about 40 min</div>
+  <h1>Classic problems in brief</h1>
+  <p class="lede">Compact answers to the non-finance questions you may still get: URL shortener, rate limiter, news feed, chat, notifications and a ledger-style stock order book.</p>
+  
+
+<p>Even at a fintech company you may get a general design question. Each section below gives the core of a strong answer: the requirements that matter, the key design, and the deep dives an interviewer usually wants. Practise each one in 20 minutes.</p>
+
+<h2 id="url-shortener">URL shortener</h2>
+<p><b>Key facts</b>: very read-heavy (100:1), short keys, redirects must be fast, links rarely change.</p>
+<ul>
+  <li><b>Key generation</b>: encode a unique 64-bit id (Snowflake, or a counter handed out in ranges to each server) in base62. 7 characters of base62 give 62<sup>7</sup> ≈ 3.5 trillion keys. Avoid hashing the URL (collisions, and the same URL always gives the same key).</li>
+  <li><b>Storage</b>: key → long URL in a key-value store (DynamoDB, Cassandra) or sharded SQL.</li>
+  <li><b>Reads</b>: cache hot keys in Redis and at the CDN edge. Return 301 (cached by browsers, fewer hits) or 302 (every click reaches you, better for analytics).</li>
+  <li><b>Analytics</b>: write click events to a queue and aggregate asynchronously; never slow down the redirect.</li>
+</ul>
+<pre><code class="js" data-run>const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function toBase62(n) {
+  let s = "";
+  do { s = ALPHABET[Number(n % 62n)] + s; n /= 62n; } while (n > 0n);
+  return s;
+}
+function fromBase62(s) { return [...s].reduce((acc, ch) => acc * 62n + BigInt(ALPHABET.indexOf(ch)), 0n); }
+
+// Each app server leases a range of ids from a counter (e.g. 1,000 at a time) so no central call per link.
+let next = 125_000_000_000n;
+for (let i = 0; i &lt; 3; i++) { const id = next++; const key = toBase62(id); console.log(id.toString(), "→", key, "→", fromBase62(key).toString()); }</code></pre>
+
+<h2 id="rate-limiter-as-a-service">Rate limiter (as a service)</h2>
+<ul>
+  <li><b>Where</b>: in the API gateway or as a sidecar, keyed by API key, user id or IP.</li>
+  <li><b>Algorithm</b>: token bucket or sliding window counter (chapter 10).</li>
+  <li><b>Distributed state</b>: Redis with an atomic Lua script per check; ~1 ms per request. For very high rates, keep local buckets per instance and sync to Redis periodically, accepting slight over-admission.</li>
+  <li><b>Response</b>: 429 with <code>Retry-After</code> and <code>X-RateLimit-Remaining</code> headers.</li>
+  <li><b>Failure</b>: if Redis is down, fail open (allow) for general APIs, fail closed for sensitive ones (login attempts, OTP sending).</li>
+  <li><b>Rules</b>: stored in config, cached in each limiter, updated without deploys.</li>
+</ul>
+
+<h2 id="news-feed">News feed</h2>
+<p><b>Key decision</b>: fan-out on write (push) vs fan-out on read (pull).</p>
+<div class="grid2">
+  <div class="box"><h4>Push</h4><p>When someone posts, write the post id into each follower's feed list (Redis). Reads are one fast lookup. Expensive for users with millions of followers.</p></div>
+  <div class="box"><h4>Pull</h4><p>On read, fetch recent posts from everyone the user follows and merge. Cheap writes, slow reads.</p></div>
+</div>
+<ul>
+  <li><b>Hybrid</b>: push for normal users, pull for celebrities, merged at read time.</li>
+  <li>Store post content once; feeds hold only ids. Ranking runs over a candidate set of a few hundred.</li>
+  <li>Pagination by cursor; pre-compute feeds only for active users.</li>
+</ul>
+
+<h2 id="chat-whatsapp-line">Chat (WhatsApp, LINE)</h2>
+<ul>
+  <li><b>Connections</b>: each client holds a WebSocket to a chat server. A presence/connection registry (Redis) maps user → server.</li>
+  <li><b>Sending</b>: sender's server writes the message to the conversation's store (Cassandra, partitioned by conversation id, ordered by message id), then routes it to recipients' servers; offline recipients get a push notification.</li>
+  <li><b>Ordering</b>: per-conversation sequence numbers assigned by the store or a per-conversation owner; clients sort and detect gaps.</li>
+  <li><b>Delivery receipts</b>: sent (server stored), delivered (recipient device acked), read.</li>
+  <li><b>Group chat</b>: fan-out to members; for very large groups, members pull.</li>
+  <li><b>End-to-end encryption</b>: server stores ciphertext only; key exchange per device.</li>
+</ul>
+
+<h2 id="notification-service">Notification service</h2>
+<p>Very relevant to payments: "you received ¥2,000", OTP codes, payment receipts.</p>
+<ol class="seq">
+  <li><span class="who">Producers</span><span>Services publish notification requests to Kafka with a template id, user id, channel preferences and a dedup key.</span></li>
+  <li><span class="who">Notification svc</span><span>Checks user preferences and quiet hours, renders the template in the user's language, rate-limits per user.</span></li>
+  <li><span class="who">Channel workers</span><span>Separate queues for push (APNs, FCM), SMS, email, in-app. Each has its own retry policy and provider failover.</span></li>
+  <li><span class="who">Tracking</span><span>Store status per notification (sent, delivered, opened) for support and analytics.</span></li>
+</ol>
+<ul>
+  <li><b>Priorities</b>: OTP and security alerts on a high-priority queue that marketing can never delay.</li>
+  <li><b>Dedup</b>: dedup key per notification so retries don't send twice.</li>
+  <li><b>Provider limits</b>: token bucket per provider; failover to a second SMS provider.</li>
+</ul>
+
+<h2 id="stock-exchange-order-book-a-fintech-favourite">Stock exchange order book (a fintech favourite)</h2>
+<p><b>Key facts</b>: ultra-low latency, strict ordering, fairness, every event auditable.</p>
+<ul>
+  <li><b>Matching engine</b>: one single-threaded process per instrument holds the order book in memory: buy and sell sides sorted by price, then time (price-time priority). Single-threaded means no locks and deterministic results.</li>
+  <li><b>Sequencer</b>: all incoming orders get a sequence number and are written to a durable log before matching. Replaying the log rebuilds the book exactly; a hot standby replays the same log.</li>
+  <li><b>Market data</b>: trades and book changes are published from the log to subscribers.</li>
+  <li><b>Risk checks</b> before the sequencer: does the account have the funds or shares?</li>
+</ul>
+<pre><code class="js" data-run>// Price-time priority matching for one instrument (simplified: limit orders only).
+class OrderBook {
+  constructor() { this.bids = []; this.asks = []; this.seq = 0; }   // arrays kept sorted
+  submit(side, price, qty, id) {
+    const order = { id, side, price, qty, seq: ++this.seq };
+    const book = side === "BUY" ? this.asks : this.bids;
+    const crosses = (o) => (side === "BUY" ? o.price &lt;= price : o.price >= price);
+    const trades = [];
+    while (order.qty > 0 &amp;&amp; book.length &amp;&amp; crosses(book[0])) {
+      const best = book[0], q = Math.min(order.qty, best.qty);
+      trades.push(`${q} @ ${best.price} (${side === "BUY" ? order.id + " buys from " + best.id : best.id + " buys from " + order.id})`);
+      order.qty -= q; best.qty -= q;
+      if (best.qty === 0) book.shift();
+    }
+    if (order.qty > 0) {
+      const mine = side === "BUY" ? this.bids : this.asks;
+      mine.push(order);
+      // best price first; equal prices by arrival (seq)
+      mine.sort((a, b) => (side === "BUY" ? b.price - a.price : a.price - b.price) || a.seq - b.seq);
+    }
+    return trades;
+  }
+}
+
+const ob = new OrderBook();
+ob.submit("SELL", 1010, 100, "S1");
+ob.submit("SELL", 1005, 50, "S2");
+ob.submit("SELL", 1005, 70, "S3");           // same price as S2, arrived later
+console.log(ob.submit("BUY", 1008, 100, "B1"));
+console.log("asks left:", ob.asks.map((o) => `${o.id} ${o.qty}@${o.price}`).join(", "));
+console.log(ob.submit("BUY", 1000, 30, "B2"), "→ rests on the book:", ob.bids.map((o) => o.id).join(","));</code></pre>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>Why not generate short URLs by hashing the long URL?</summary><div>Truncated hashes collide, so you'd need collision checks, and the same URL always maps to the same key (no per-user links or analytics). Encoding a unique id is simpler and guaranteed unique.</div></details>
+<details class="q"><summary>What's the hybrid fan-out approach for news feeds?</summary><div>Push posts into followers' feeds for normal users, but for accounts with huge follower counts, don't fan out; followers pull those posts at read time and merge them with their pushed feed.</div></details>
+<details class="q"><summary>Why is a matching engine usually single-threaded per instrument?</summary><div>It removes locking and makes processing deterministic, so replaying the sequenced input log always produces the same trades. That gives both speed and exact recovery.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="classic-problems">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="case-qr-campaign.html"><small>Previous</small>Case study: QR payments at campaign peak</a>
+    <a class="pager-next" href="js-essentials.html"><small>Next</small>JavaScript for coding interviews</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#url-shortener">URL shortener</a><a class="toc-l2" href="#rate-limiter-as-a-service">Rate limiter (as a service)</a><a class="toc-l2" href="#news-feed">News feed</a><a class="toc-l2" href="#chat-whatsapp-line">Chat (WhatsApp, LINE)</a><a class="toc-l2" href="#notification-service">Notification service</a><a class="toc-l2" href="#stock-exchange-order-book-a-fintech-favourite">Stock exchange order book (a fintech favourite)</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

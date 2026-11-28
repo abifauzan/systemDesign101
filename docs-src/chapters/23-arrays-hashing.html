@@ -1,0 +1,219 @@
+<!-- {"title":"Arrays, hashing, two pointers and sliding windows","part":"Coding in JavaScript","summary":"The patterns behind most coding questions, each with a payments-flavoured problem, a JavaScript solution you can run, and its complexity.","minutes":45} -->
+
+<p>Roughly half of all coding interview questions are solved by one of the patterns in this chapter. For each one you get: when to recognise it, a worked problem, and a solution with tests. Try to solve each problem yourself before reading the solution.</p>
+
+<h2>Pattern 1: hash map lookups</h2>
+<p><b>Recognise it</b>: "find a pair", "have we seen this before?", "count occurrences". Trading O(n) memory for O(1) lookups turns O(n²) into O(n).</p>
+
+<h3>Problem: two transactions that sum to a target</h3>
+<p>Given transaction amounts and a target, return the indices of two transactions that add up to the target (reconciling a single bank credit against two payments).</p>
+<pre><code class="js" data-run>// O(n) time, O(n) space: for each amount, check whether its complement was seen.
+function twoSum(amounts, target) {
+  const seen = new Map();                       // amount -> index
+  for (let i = 0; i &lt; amounts.length; i++) {
+    const need = target - amounts[i];
+    if (seen.has(need)) return [seen.get(need), i];
+    seen.set(amounts[i], i);
+  }
+  return null;
+}
+console.log(twoSum([1200, 450, 3000, 780, 550], 1000));   // [1, 4]
+console.log(twoSum([500, 500], 1000));                     // [0, 1]
+console.log(twoSum([100, 200], 1000));                     // null</code></pre>
+
+<h3>Problem: find duplicate payments</h3>
+<p>Payments are duplicates if they have the same user, merchant and amount within 60 seconds. Return the ids of the later duplicates.</p>
+<pre><code class="js" data-run>// Sort by time, then keep the last time each (user, merchant, amount) was seen. O(n log n).
+function findDuplicates(payments, windowSec = 60) {
+  const lastSeen = new Map();
+  const dups = [];
+  for (const p of [...payments].sort((a, b) => a.t - b.t)) {
+    const key = `${p.user}|${p.merchant}|${p.amount}`;
+    if (lastSeen.has(key) &amp;&amp; p.t - lastSeen.get(key) &lt;= windowSec) dups.push(p.id);
+    lastSeen.set(key, p.t);
+  }
+  return dups;
+}
+const payments = [
+  { id: "p1", user: "u1", merchant: "m1", amount: 500, t: 0 },
+  { id: "p2", user: "u1", merchant: "m1", amount: 500, t: 30 },   // duplicate of p1
+  { id: "p3", user: "u1", merchant: "m1", amount: 500, t: 200 },  // too late: not a duplicate
+  { id: "p4", user: "u2", merchant: "m1", amount: 500, t: 10 },
+  { id: "p5", user: "u1", merchant: "m2", amount: 500, t: 15 },
+];
+console.log(findDuplicates(payments));   // ["p2"]</code></pre>
+
+<h3>Problem: group transactions by category signature (group anagrams)</h3>
+<pre><code class="js" data-run>// Classic: group words that are anagrams. Key = sorted letters (or a 26-letter count).
+function groupAnagrams(words) {
+  const groups = new Map();
+  for (const w of words) {
+    const key = [...w].sort().join("");
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(w);
+  }
+  return [...groups.values()];
+}
+console.log(JSON.stringify(groupAnagrams(["listen", "silent", "enlist", "google", "gogole", "cat"])));
+// Time O(n · k log k) for n words of length k.</code></pre>
+
+<h2>Pattern 2: two pointers</h2>
+<p><b>Recognise it</b>: sorted input, pairs, reversing, merging two sorted lists, removing items in place.</p>
+<h3>Problem: merge two sorted transaction lists</h3>
+<pre><code class="js" data-run>// Merge two lists sorted by time into one sorted list. O(n + m).
+function mergeSorted(a, b) {
+  const out = [];
+  let i = 0, j = 0;
+  while (i &lt; a.length &amp;&amp; j &lt; b.length) out.push(a[i].t &lt;= b[j].t ? a[i++] : b[j++]);
+  while (i &lt; a.length) out.push(a[i++]);
+  while (j &lt; b.length) out.push(b[j++]);
+  return out;
+}
+const bankFeed = [{ id: "b1", t: 1 }, { id: "b2", t: 5 }, { id: "b3", t: 9 }];
+const cardFeed = [{ id: "c1", t: 2 }, { id: "c2", t: 6 }];
+console.log(mergeSorted(bankFeed, cardFeed).map((x) => x.id).join(" "));</code></pre>
+
+<h3>Problem: valid palindrome (ignore non-alphanumerics)</h3>
+<pre><code class="js" data-run>function isPalindrome(s) {
+  const ok = (c) => /[a-z0-9]/i.test(c);
+  let l = 0, r = s.length - 1;
+  while (l &lt; r) {
+    if (!ok(s[l])) { l++; continue; }
+    if (!ok(s[r])) { r--; continue; }
+    if (s[l].toLowerCase() !== s[r].toLowerCase()) return false;
+    l++; r--;
+  }
+  return true;
+}
+console.log(isPalindrome("A man, a plan, a canal: Panama"), isPalindrome("race a car"));</code></pre>
+
+<h3>Problem: container with most water / pair with largest sum under a limit</h3>
+<pre><code class="js" data-run>// Pick two vouchers whose total is as large as possible but not above the budget. Sort + two pointers: O(n log n).
+function bestPair(values, budget) {
+  const v = [...values].sort((a, b) => a - b);
+  let l = 0, r = v.length - 1, best = -1;
+  while (l &lt; r) {
+    const s = v[l] + v[r];
+    if (s &lt;= budget) { best = Math.max(best, s); l++; }   // try a bigger left value
+    else r--;                                            // too big: smaller right value
+  }
+  return best;
+}
+console.log(bestPair([300, 1200, 800, 450, 700], 1500));   // 1500 (800 + 700)
+console.log(bestPair([2000, 3000], 1000));                  // -1</code></pre>
+
+<h2>Pattern 3: sliding window</h2>
+<p><b>Recognise it</b>: "longest/shortest/maximum subarray or substring" with a condition, "in any window of k". Expand the right edge; shrink the left edge while the condition is broken.</p>
+<h3>Problem: maximum spend in any 7 consecutive days</h3>
+<pre><code class="js" data-run>// Fixed-size window: add the new day, remove the day that falls out. O(n).
+function maxWindowSum(daily, k) {
+  let sum = 0, best = -Infinity, bestStart = 0;
+  for (let i = 0; i &lt; daily.length; i++) {
+    sum += daily[i];
+    if (i >= k) sum -= daily[i - k];
+    if (i >= k - 1 &amp;&amp; sum > best) { best = sum; bestStart = i - k + 1; }
+  }
+  return { best, fromDay: bestStart, toDay: bestStart + k - 1 };
+}
+const spend = [1200, 0, 3400, 500, 800, 9000, 150, 700, 4300, 0, 200];
+console.log(maxWindowSum(spend, 7));</code></pre>
+
+<h3>Problem: longest substring without repeating characters</h3>
+<pre><code class="js" data-run>// Variable window. Keep the last index of each char; jump the left edge past a repeat. O(n).
+function lengthOfLongestSubstring(s) {
+  const last = new Map();
+  let left = 0, best = 0;
+  for (let right = 0; right &lt; s.length; right++) {
+    if (last.has(s[right]) &amp;&amp; last.get(s[right]) >= left) left = last.get(s[right]) + 1;
+    last.set(s[right], right);
+    best = Math.max(best, right - left + 1);
+  }
+  return best;
+}
+console.log(lengthOfLongestSubstring("abcabcbb"), lengthOfLongestSubstring("bbbbb"), lengthOfLongestSubstring("pwwkew"), lengthOfLongestSubstring(""));</code></pre>
+
+<h3>Problem: shortest run of payments reaching a target</h3>
+<pre><code class="js" data-run>// Minimum length contiguous subarray with sum >= target (all values positive). O(n).
+function minSubarrayLen(target, nums) {
+  let left = 0, sum = 0, best = Infinity;
+  for (let right = 0; right &lt; nums.length; right++) {
+    sum += nums[right];
+    while (sum >= target) { best = Math.min(best, right - left + 1); sum -= nums[left++]; }
+  }
+  return best === Infinity ? 0 : best;
+}
+console.log(minSubarrayLen(7, [2, 3, 1, 2, 4, 3]));   // 2 ([4, 3])
+console.log(minSubarrayLen(100, [1, 2, 3]));          // 0</code></pre>
+
+<h2>Pattern 4: prefix sums</h2>
+<p><b>Recognise it</b>: "sum of a range", "how many subarrays sum to k", running balances. <code>prefix[i]</code> = sum of the first i items, so the sum from i to j is <code>prefix[j+1] − prefix[i]</code>.</p>
+<h3>Problem: when did the balance first go negative?</h3>
+<pre><code class="js" data-run>function firstNegative(opening, movements) {
+  let balance = opening;
+  for (let i = 0; i &lt; movements.length; i++) {
+    balance += movements[i];
+    if (balance &lt; 0) return { index: i, balance };
+  }
+  return null;
+}
+console.log(firstNegative(1000, [-300, -200, 500, -1200, 400]));   // index 3, balance -200</code></pre>
+
+<h3>Problem: count subarrays that sum to k</h3>
+<pre><code class="js" data-run>// Works with negative numbers (refunds), where a sliding window does not. O(n).
+function subarraySum(nums, k) {
+  const seen = new Map([[0, 1]]);   // prefix sum -> how many times seen
+  let prefix = 0, count = 0;
+  for (const x of nums) {
+    prefix += x;
+    count += seen.get(prefix - k) ?? 0;   // a previous prefix equal to prefix-k means a subarray summing to k ends here
+    seen.set(prefix, (seen.get(prefix) ?? 0) + 1);
+  }
+  return count;
+}
+console.log(subarraySum([1, 1, 1], 2));            // 2
+console.log(subarraySum([300, -300, 300, 0], 300)); // 5</code></pre>
+
+<h2>Pattern 5: one pass with running state (Kadane's and stock problems)</h2>
+<h3>Problem: best time to buy and sell (one trade)</h3>
+<pre><code class="js" data-run>// Track the lowest price so far; the best profit is today's price minus that. O(n), O(1).
+function maxProfit(prices) {
+  let minPrice = Infinity, best = 0, buyDay = -1, sellDay = -1, minDay = -1;
+  prices.forEach((p, day) => {
+    if (p &lt; minPrice) { minPrice = p; minDay = day; }
+    else if (p - minPrice > best) { best = p - minPrice; buyDay = minDay; sellDay = day; }
+  });
+  return { profit: best, buyDay, sellDay };
+}
+console.log(maxProfit([151.2, 149.8, 150.5, 153.1, 148.0, 152.4].map((x) => Math.round(x * 10))));  // in tenths of yen
+console.log(maxProfit([7, 6, 4, 3, 1]));</code></pre>
+
+<h3>Problem: maximum subarray sum (Kadane)</h3>
+<pre><code class="js" data-run>// Best run of net daily cash flow. At each step: extend the current run or start fresh. O(n).
+function maxSubArray(nums) {
+  let cur = nums[0], best = nums[0];
+  for (let i = 1; i &lt; nums.length; i++) {
+    cur = Math.max(nums[i], cur + nums[i]);
+    best = Math.max(best, cur);
+  }
+  return best;
+}
+console.log(maxSubArray([-2, 1, -3, 4, -1, 2, 1, -5, 4]));   // 6
+console.log(maxSubArray([-3, -1, -2]));                       // -1</code></pre>
+
+<h2>Pattern 6: sorting first</h2>
+<p><b>Recognise it</b>: if order doesn't matter in the output, sorting (O(n log n)) often makes the problem easy.</p>
+<pre><code class="js" data-run>// Top-k most frequent merchants. Count with a Map, then sort by count. O(n log n).
+// (Chapter 24 shows the O(n log k) heap version.)
+function topK(merchantIds, k) {
+  const counts = new Map();
+  for (const m of merchantIds) counts.set(m, (counts.get(m) ?? 0) + 1);
+  return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, k).map(([m]) => m);
+}
+console.log(topK(["7eleven", "lawson", "7eleven", "famima", "lawson", "7eleven", "starbucks"], 2));</code></pre>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why does a sliding window fail for "count subarrays summing to k" when amounts can be negative?</summary><div>A sliding window assumes that growing the window increases the sum and shrinking it decreases it. With negative values (refunds) that's no longer true, so you can't know which way to move. Prefix sums with a hash map work for any values.</div></details>
+<details class="q"><summary>What's the complexity of twoSum with a hash map, and what's the trade-off?</summary><div>O(n) time and O(n) extra space, instead of O(n²) time and O(1) space for checking all pairs.</div></details>
+<details class="q"><summary>In the "best pair under budget" problem, why does moving the left pointer after a valid pair never skip the answer?</summary><div>With the array sorted, if v[l] + v[r] fits the budget, pairing v[l] with any smaller right value gives a smaller sum, so v[l]'s best partner is v[r]. We've recorded it, and v[l] can be dropped.</div></details>
+</section>

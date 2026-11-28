@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Caching · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="caching">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="caching.html" data-slug="caching" aria-current="page"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 05 · Building blocks · about 30 min</div>
+  <h1>Caching</h1>
+  <p class="lede">Where to cache, the main caching patterns, how caches fail under load, and what you must never cache in a payment system.</p>
+  
+
+<p>A cache keeps a copy of data somewhere faster to read. It is the cheapest way to cut latency and protect your database, and also one of the easiest ways to serve wrong data. The skill is knowing which data can be a little stale and which can't.</p>
+
+<h2 id="where-caches-live">Where caches live</h2>
+<div class="layers">
+  <div><b>Client</b> App memory, browser cache. Fastest, but you can't invalidate it.</div>
+  <div><b>CDN / edge</b> Static files, public responses. Close to users.</div>
+  <div><b>Application memory</b> Per-instance in-process cache (a Map). Microseconds, but each instance has its own copy.</div>
+  <div><b>Distributed cache</b> Redis or Memcached shared by all instances. About 1 ms.</div>
+  <div><b>Database</b> Buffer pool and query caches built into the database itself.</div>
+</div>
+
+<h2 id="caching-patterns">Caching patterns</h2>
+<h3 id="cache-aside-lazy-loading-the-default">Cache-aside (lazy loading): the default</h3>
+<ol class="seq">
+  <li><span class="who">App → Cache</span><span>GET key. On a hit, return it.</span></li>
+  <li><span class="who">App → DB</span><span>On a miss, read from the database.</span></li>
+  <li><span class="who">App → Cache</span><span>SET key with a TTL, then return.</span></li>
+  <li><span class="who">On write</span><span>Update the database, then <b>delete</b> the cache key (don't update it).</span></li>
+</ol>
+<p>Deleting instead of updating avoids a race where two writers update the cache in the wrong order and leave the older value cached.</p>
+
+<h3 id="other-patterns">Other patterns</h3>
+<div class="tbl"><table>
+<tr><th>Pattern</th><th>How it works</th><th>Trade-off</th></tr>
+<tr><td>Read-through</td><td>The cache library loads from the DB on a miss</td><td>Same as cache-aside but hidden in the cache layer</td></tr>
+<tr><td>Write-through</td><td>Every write goes to the cache and the DB together</td><td>Cache is always fresh; writes are slower; caches data nobody reads</td></tr>
+<tr><td>Write-behind (write-back)</td><td>Write to the cache, flush to the DB later</td><td>Very fast writes, but data is lost if the cache dies. <b>Never for money.</b></td></tr>
+<tr><td>Refresh-ahead</td><td>Reload popular keys before they expire</td><td>Avoids miss spikes; wasted work for keys that go cold</td></tr>
+</table></div>
+
+<h2 id="eviction-what-to-throw-out-when-full">Eviction: what to throw out when full</h2>
+<ul>
+  <li><b>LRU</b> (least recently used): the usual default.</li>
+  <li><b>LFU</b> (least frequently used): better when a few keys are always hot.</li>
+  <li><b>TTL</b>: every key expires after a set time. Use a TTL on everything, even with LRU, so mistakes heal themselves.</li>
+</ul>
+<p>An LRU cache is also a classic coding question. JavaScript's <code>Map</code> remembers insertion order, which makes it short:</p>
+<pre><code class="js" data-run>class LRUCache {
+  constructor(capacity, ttlMs = Infinity) {
+    this.capacity = capacity;
+    this.ttlMs = ttlMs;
+    this.map = new Map(); // key -> { value, expiresAt }; Map keeps insertion order
+  }
+  get(key) {
+    const entry = this.map.get(key);
+    if (!entry) return undefined;
+    if (Date.now() > entry.expiresAt) { this.map.delete(key); return undefined; }
+    this.map.delete(key);          // move to the "most recent" end
+    this.map.set(key, entry);
+    return entry.value;
+  }
+  set(key, value) {
+    if (this.map.has(key)) this.map.delete(key);
+    else if (this.map.size >= this.capacity) {
+      const oldest = this.map.keys().next().value; // first key = least recently used
+      this.map.delete(oldest);
+    }
+    this.map.set(key, { value, expiresAt: Date.now() + this.ttlMs });
+  }
+}
+
+const c = new LRUCache(2);
+c.set("fx:USD-JPY", 151.2);
+c.set("fx:EUR-JPY", 163.9);
+c.get("fx:USD-JPY");               // touch USD so EUR becomes least recent
+c.set("fx:IDR-JPY", 0.0095);        // evicts EUR
+console.log([...c.map.keys()]);     // ["fx:USD-JPY", "fx:IDR-JPY"]
+console.log(c.get("fx:EUR-JPY"));   // undefined</code></pre>
+
+<h2 id="how-caches-fail-under-load">How caches fail under load</h2>
+<h3 id="cache-stampede-thundering-herd">Cache stampede (thundering herd)</h3>
+<p>A popular key expires and thousands of requests miss at the same moment, all hitting the database. Fixes:</p>
+<ul>
+  <li><b>Single flight</b>: only one request per key loads from the DB; the others wait for its result.</li>
+  <li><b>TTL jitter</b>: add a random few seconds to each TTL so keys don't expire together.</li>
+  <li><b>Refresh early</b>: refresh in the background before expiry.</li>
+</ul>
+<pre><code class="js" data-run>// Cache-aside with single-flight: 100 concurrent misses cause only 1 database read.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let dbReads = 0;
+async function loadMerchantFromDb(id) { dbReads++; await sleep(50); return { id, name: "Coffee Stand " + id }; }
+
+const cache = new Map();     // key -> { value, expiresAt }
+const inFlight = new Map();  // key -> Promise
+
+async function getMerchant(id) {
+  const key = "merchant:" + id;
+  const hit = cache.get(key);
+  if (hit &amp;&amp; hit.expiresAt > Date.now()) return hit.value;
+  if (inFlight.has(key)) return inFlight.get(key);       // join the load already running
+  const p = loadMerchantFromDb(id).then((value) => {
+    const ttl = 60_000 + Math.random() * 5_000;           // TTL with jitter
+    cache.set(key, { value, expiresAt: Date.now() + ttl });
+    return value;
+  }).finally(() => inFlight.delete(key));
+  inFlight.set(key, p);
+  return p;
+}
+
+const results = await Promise.all(Array.from({ length: 100 }, () => getMerchant(42)));
+console.log("requests:", results.length, "database reads:", dbReads);</code></pre>
+
+<h3 id="cache-penetration">Cache penetration</h3>
+<p>Requests for keys that don't exist (often from attackers) always miss and always hit the database. Cache the "not found" result with a short TTL, or check a Bloom filter of valid ids first.</p>
+
+<h3 id="cache-avalanche">Cache avalanche</h3>
+<p>The whole cache cluster restarts or many keys expire together, and the database is flooded. Use jitter, replicas for the cache, and rate-limit database access during recovery.</p>
+
+<h3 id="hot-keys">Hot keys</h3>
+<p>One key (a famous merchant during a campaign, a global FX rate) gets so much traffic that one Redis node melts. Keep a small in-process copy for a second or two in front of Redis, or replicate the key under several names (<code>rate:USDJPY:1..8</code>) and read a random one.</p>
+
+<h2 id="consistency-what-you-may-and-may-not-cache">Consistency: what you may and may not cache</h2>
+<div class="callout bank"><b>In banking and payments</b>
+<p><b>Never authorise a payment from a cached balance.</b> The check "does this user have enough money?" must read the source of truth inside the same transaction that deducts it (chapter 07). A cached balance is fine for <i>displaying</i> on the home screen, labelled as of a time.</p>
+<p>Good things to cache: merchant profiles, FX rates (with a short TTL and the rate id saved on the transaction), fee schedules, user settings, feature flags, the last 20 transactions for display.</p></div>
+
+<div class="tbl"><table>
+<tr><th>Data</th><th>Cache?</th><th>Why</th></tr>
+<tr><td>Balance shown on the home screen</td><td>Yes, short TTL or event-updated</td><td>Display only; a second of staleness is fine</td></tr>
+<tr><td>Balance used to approve a payment</td><td><b>No</b></td><td>Stale data allows overspending</td></tr>
+<tr><td>FX rate used for a quote</td><td>Yes, but lock the quoted rate</td><td>Store the quote id and rate on the transaction so it can't change after the user agrees</td></tr>
+<tr><td>Idempotency key results</td><td>Yes, in a durable store</td><td>Redis alone can lose keys on failover; back it with the database</td></tr>
+<tr><td>Session tokens</td><td>Yes</td><td>Redis is a common session store</td></tr>
+</table></div>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>Why delete the cache key on write instead of updating it?</summary><div>Two concurrent writers can update the cache in a different order from the database, leaving an old value cached until TTL. Deleting means the next read loads the current database value.</div></details>
+<details class="q"><summary>What's the difference between cache penetration and a stampede?</summary><div>Penetration is repeated requests for keys that don't exist, so the cache never helps. A stampede is many simultaneous misses for one popular key that just expired.</div></details>
+<details class="q"><summary>Why is write-behind caching unacceptable for a ledger?</summary><div>The write is acknowledged before it is durable in the database. If the cache node fails, acknowledged money movements are lost.</div></details>
+<details class="q"><summary>A user's balance is cached for 30 seconds. Where may you use that cached value?</summary><div>Only for display. Authorisation and deduction must read and lock the authoritative balance in the database transaction.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="caching">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="load-balancing.html"><small>Previous</small>Load balancers, proxies and gateways</a>
+    <a class="pager-next" href="databases.html"><small>Next</small>Databases: indexes, replication and sharding</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#where-caches-live">Where caches live</a><a class="toc-l2" href="#caching-patterns">Caching patterns</a><a class="toc-l3" href="#cache-aside-lazy-loading-the-default">Cache-aside (lazy loading): the default</a><a class="toc-l3" href="#other-patterns">Other patterns</a><a class="toc-l2" href="#eviction-what-to-throw-out-when-full">Eviction: what to throw out when full</a><a class="toc-l2" href="#how-caches-fail-under-load">How caches fail under load</a><a class="toc-l3" href="#cache-stampede-thundering-herd">Cache stampede (thundering herd)</a><a class="toc-l3" href="#cache-penetration">Cache penetration</a><a class="toc-l3" href="#cache-avalanche">Cache avalanche</a><a class="toc-l3" href="#hot-keys">Hot keys</a><a class="toc-l2" href="#consistency-what-you-may-and-may-not-cache">Consistency: what you may and may not cache</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

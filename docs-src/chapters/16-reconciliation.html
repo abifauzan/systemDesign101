@@ -1,0 +1,114 @@
+<!-- {"title":"Reconciliation and settlement","part":"Finance and banking","summary":"How payment companies prove their records match the banks', how settlement and payouts work, and a reconciliation engine in JavaScript.","minutes":30} -->
+
+<p>However carefully you build idempotency and sagas, records will drift apart: a bank applies a fee you didn't expect, a timeout leaves a payment unknown, a partner sends a file late. <b>Reconciliation</b> is the process that compares your records with your partners' and finds every difference. It's the safety net under everything else, and regulators expect it to run every day.</p>
+
+<h2>What gets reconciled</h2>
+<div class="tbl"><table>
+<tr><th>Comparison</th><th>Your side</th><th>Their side</th></tr>
+<tr><td>Transactions</td><td>Payments in your database</td><td>PSP / acquirer / bank transaction report</td></tr>
+<tr><td>Ledger vs operational</td><td>Ledger entries</td><td>Payment service records (internal consistency)</td></tr>
+<tr><td>Cash</td><td><code>cash_at_bank</code> ledger balance</td><td>Bank statement (e.g. camt.053 / MT940 file)</td></tr>
+<tr><td>Settlement</td><td>What you expect the acquirer to pay you</td><td>The amount that actually arrived</td></tr>
+<tr><td>Safeguarding</td><td>Total customer balances owed</td><td>Balance in the trust / safeguarding account</td></tr>
+</table></div>
+<p><b>Three-way reconciliation</b> compares three sources, for example your payment record, the PSP's report and the bank statement showing the money arrived.</p>
+
+<h2>The reconciliation process</h2>
+<ol class="seq">
+  <li><span class="who">Ingest</span><span>Fetch partner files (SFTP, API) on schedule. Store the raw file unchanged, for audit.</span></li>
+  <li><span class="who">Normalise</span><span>Convert each partner's format into one internal shape: reference, amount in minor units, currency, date, type, fee.</span></li>
+  <li><span class="who">Match</span><span>Pair records by rules, from strict to loose: exact reference; then amount + date + partial reference; then aggregates (one settlement credit = sum of many payments).</span></li>
+  <li><span class="who">Classify breaks</span><span>Missing on our side, missing on theirs, amount mismatch, status mismatch, duplicate.</span></li>
+  <li><span class="who">Auto-resolve</span><span>Known patterns are fixed automatically: timing breaks clear the next day, UNKNOWN payments are resolved to the partner's status.</span></li>
+  <li><span class="who">Escalate</span><span>Remaining breaks go to an operations queue with ageing (days open), owner, and amount at risk.</span></li>
+</ol>
+
+<h2>Common breaks and their causes</h2>
+<div class="tbl"><table>
+<tr><th>Break</th><th>Typical cause</th><th>Resolution</th></tr>
+<tr><td>Missing on their side</td><td>Payment near midnight landed in their next day's file (cut-off)</td><td>Mark as timing break; re-match against the next file</td></tr>
+<tr><td>Missing on our side</td><td>Our request timed out but the bank processed it</td><td>Resolve UNKNOWN payment to SUCCEEDED; post ledger entry</td></tr>
+<tr><td>Amount mismatch</td><td>Fee deducted, FX difference, partial capture</td><td>Post fee/FX adjustment entry if within rules; else investigate</td></tr>
+<tr><td>Status mismatch</td><td>We think failed, bank says succeeded (or reverse)</td><td>Bank status wins after confirmation; refund or re-credit customer</td></tr>
+<tr><td>Duplicate</td><td>Same payment twice in their file, or charged twice</td><td>Raise with partner; refund customer if they were charged twice</td></tr>
+</table></div>
+
+<h2>A reconciliation engine in JavaScript</h2>
+<pre><code class="js" data-run>// Our records vs a PSP's daily settlement report (amounts in JPY minor units).
+const ours = [
+  { ref: "pay_101", amount: 1500, status: "SUCCEEDED", at: "2026-11-27T10:02:00+09:00" },
+  { ref: "pay_102", amount: 3200, status: "SUCCEEDED", at: "2026-11-27T13:45:00+09:00" },
+  { ref: "pay_103", amount: 980,  status: "UNKNOWN",   at: "2026-11-27T18:20:00+09:00" },  // bank timed out
+  { ref: "pay_104", amount: 5000, status: "SUCCEEDED", at: "2026-11-27T23:59:58+09:00" },  // near cut-off
+  { ref: "pay_105", amount: 2400, status: "SUCCEEDED", at: "2026-11-27T20:11:00+09:00" },
+];
+// Partner file uses its own format: references in upper case, amounts as strings, a fee column
+const partnerFile = `reference,amount,fee,status,date
+PAY_101,1500,45,SETTLED,2026/11/27
+PAY_102,3200,96,SETTLED,2026/11/27
+PAY_103,980,29,SETTLED,2026/11/27
+PAY_105,2300,72,SETTLED,2026/11/27
+PAY_999,700,21,SETTLED,2026/11/27`;
+
+// 1. Normalise
+const theirs = partnerFile.trim().split("\n").slice(1).map((line) => {
+  const [reference, amount, fee, status, date] = line.split(",");
+  return { ref: reference.toLowerCase(), amount: Number(amount), fee: Number(fee), status: status === "SETTLED" ? "SUCCEEDED" : status, date: date.replaceAll("/", "-") };
+});
+
+// 2. Match and classify
+function reconcile(ours, theirs, businessDate) {
+  const byRef = new Map(theirs.map((t) => [t.ref, t]));
+  const breaks = [], matched = [];
+  for (const o of ours) {
+    const t = byRef.get(o.ref);
+    if (!t) {
+      const minutesToCutoff = (new Date(businessDate + "T24:00:00+09:00") - new Date(o.at)) / 60000;
+      breaks.push({ ref: o.ref, type: minutesToCutoff &lt; 5 ? "TIMING (recheck tomorrow)" : "MISSING_AT_PARTNER", amount: o.amount });
+      continue;
+    }
+    byRef.delete(o.ref);
+    if (o.status === "UNKNOWN") { breaks.push({ ref: o.ref, type: "AUTO_RESOLVED: UNKNOWN → SUCCEEDED", amount: o.amount }); continue; }
+    if (o.amount !== t.amount) { breaks.push({ ref: o.ref, type: "AMOUNT_MISMATCH", ours: o.amount, theirs: t.amount }); continue; }
+    matched.push({ ref: o.ref, amount: o.amount, fee: t.fee });
+  }
+  for (const t of byRef.values()) breaks.push({ ref: t.ref, type: "MISSING_IN_OUR_RECORDS", amount: t.amount });
+  return { matched, breaks };
+}
+
+const { matched, breaks } = reconcile(ours, theirs, "2026-11-27");
+console.log(`Matched ${matched.length}: ${matched.map((m) => m.ref).join(", ")}`);
+console.log("Fees to post:", matched.reduce((s, m) => s + m.fee, 0), "JPY");
+console.log("Breaks:");
+breaks.forEach((b) => console.log("  " + b.ref.padEnd(8), b.type, b.ours !== undefined ? `(ours ${b.ours}, theirs ${b.theirs})` : `(${b.amount})`));</code></pre>
+
+<h2>Settlement and payouts</h2>
+<h3>Merchant settlement</h3>
+<p>A wallet or acquirer collects payments for merchants and pays them out on a schedule: daily (T+1), weekly, or on request. The settlement run:</p>
+<ol>
+  <li>Selects all of the merchant's captured payments, refunds and adjustments for the period.</li>
+  <li>Calculates the <b>net amount</b>: payments − refunds − fees − chargebacks − reserves (money held back for risky merchants).</li>
+  <li>Writes a settlement record and its ledger entry (merchant wallet → <code>payouts_in_flight</code>).</li>
+  <li>Sends the payout through a bank rail, often in a batch file or via an API, then follows the payout saga from chapter 15.</li>
+  <li>Produces a <b>settlement report</b> for the merchant that lists every item, so the merchant can reconcile on their side.</li>
+</ol>
+
+<h3>Cut-off times and business days</h3>
+<ul>
+  <li>Each partner has a cut-off: transactions after 23:00, or after the bank's processing window, belong to the next business day.</li>
+  <li>Holidays differ by country. A payout scheduled for a Japanese national holiday may move to the next business day; a cross-border payout must respect both countries' calendars. Keep holiday calendars as data, updated yearly, not code.</li>
+  <li>Always store both the timestamp and the <b>business date</b> a transaction belongs to. Reports and reconciliation run on business date.</li>
+</ul>
+
+<h3>Netting</h3>
+<p>Instead of sending each payment separately, parties exchange only the net difference. If you owe a partner ¥10M and they owe you ¥7M, one ¥3M transfer settles both. Netting reduces transfers and cash needed, at the cost of more complex reporting.</p>
+
+<div class="callout tip"><b>Interview tip</b><p>Bring reconciliation up yourself in any payment design, usually in the wrap-up: "Even with idempotency and sagas, I'd run daily three-way reconciliation against PSP reports and bank statements, auto-resolve timing breaks and unknown statuses, and alert on unresolved breaks by amount and age." It's a short sentence that signals real payments experience.</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>If your system has perfect idempotency, do you still need reconciliation?</summary><div>Yes. Partners make mistakes, apply unexpected fees, send late or duplicate records, return payments days later, and timeouts leave outcomes unknown. Reconciliation is the only way to prove your books match reality.</div></details>
+<details class="q"><summary>A payment made at 23:59:58 is missing from the partner's file. Is it a problem?</summary><div>Probably not yet. It's likely a cut-off timing break and should appear in the next day's file. Mark it as a timing break and re-match it tomorrow; escalate only if it still doesn't match.</div></details>
+<details class="q"><summary>What goes into a merchant's net settlement amount?</summary><div>Captured payments minus refunds, fees, chargebacks and any reserve held back, plus or minus adjustments, for the settlement period.</div></details>
+<details class="q"><summary>Why keep partners' raw files after you've parsed them?</summary><div>For audit and disputes: you must be able to show exactly what the partner sent. If your parser had a bug, you can re-process from the original.</div></details>
+</section>

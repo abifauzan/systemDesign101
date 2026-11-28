@@ -1,0 +1,116 @@
+<!-- {"title":"Classic problems in brief","part":"Case studies","summary":"Compact answers to the non-finance questions you may still get: URL shortener, rate limiter, news feed, chat, notifications and a ledger-style stock order book.","minutes":40} -->
+
+<p>Even at a fintech company you may get a general design question. Each section below gives the core of a strong answer: the requirements that matter, the key design, and the deep dives an interviewer usually wants. Practise each one in 20 minutes.</p>
+
+<h2>URL shortener</h2>
+<p><b>Key facts</b>: very read-heavy (100:1), short keys, redirects must be fast, links rarely change.</p>
+<ul>
+  <li><b>Key generation</b>: encode a unique 64-bit id (Snowflake, or a counter handed out in ranges to each server) in base62. 7 characters of base62 give 62<sup>7</sup> ≈ 3.5 trillion keys. Avoid hashing the URL (collisions, and the same URL always gives the same key).</li>
+  <li><b>Storage</b>: key → long URL in a key-value store (DynamoDB, Cassandra) or sharded SQL.</li>
+  <li><b>Reads</b>: cache hot keys in Redis and at the CDN edge. Return 301 (cached by browsers, fewer hits) or 302 (every click reaches you, better for analytics).</li>
+  <li><b>Analytics</b>: write click events to a queue and aggregate asynchronously; never slow down the redirect.</li>
+</ul>
+<pre><code class="js" data-run>const ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+function toBase62(n) {
+  let s = "";
+  do { s = ALPHABET[Number(n % 62n)] + s; n /= 62n; } while (n > 0n);
+  return s;
+}
+function fromBase62(s) { return [...s].reduce((acc, ch) => acc * 62n + BigInt(ALPHABET.indexOf(ch)), 0n); }
+
+// Each app server leases a range of ids from a counter (e.g. 1,000 at a time) so no central call per link.
+let next = 125_000_000_000n;
+for (let i = 0; i &lt; 3; i++) { const id = next++; const key = toBase62(id); console.log(id.toString(), "→", key, "→", fromBase62(key).toString()); }</code></pre>
+
+<h2>Rate limiter (as a service)</h2>
+<ul>
+  <li><b>Where</b>: in the API gateway or as a sidecar, keyed by API key, user id or IP.</li>
+  <li><b>Algorithm</b>: token bucket or sliding window counter (chapter 10).</li>
+  <li><b>Distributed state</b>: Redis with an atomic Lua script per check; ~1 ms per request. For very high rates, keep local buckets per instance and sync to Redis periodically, accepting slight over-admission.</li>
+  <li><b>Response</b>: 429 with <code>Retry-After</code> and <code>X-RateLimit-Remaining</code> headers.</li>
+  <li><b>Failure</b>: if Redis is down, fail open (allow) for general APIs, fail closed for sensitive ones (login attempts, OTP sending).</li>
+  <li><b>Rules</b>: stored in config, cached in each limiter, updated without deploys.</li>
+</ul>
+
+<h2>News feed</h2>
+<p><b>Key decision</b>: fan-out on write (push) vs fan-out on read (pull).</p>
+<div class="grid2">
+  <div class="box"><h4>Push</h4><p>When someone posts, write the post id into each follower's feed list (Redis). Reads are one fast lookup. Expensive for users with millions of followers.</p></div>
+  <div class="box"><h4>Pull</h4><p>On read, fetch recent posts from everyone the user follows and merge. Cheap writes, slow reads.</p></div>
+</div>
+<ul>
+  <li><b>Hybrid</b>: push for normal users, pull for celebrities, merged at read time.</li>
+  <li>Store post content once; feeds hold only ids. Ranking runs over a candidate set of a few hundred.</li>
+  <li>Pagination by cursor; pre-compute feeds only for active users.</li>
+</ul>
+
+<h2>Chat (WhatsApp, LINE)</h2>
+<ul>
+  <li><b>Connections</b>: each client holds a WebSocket to a chat server. A presence/connection registry (Redis) maps user → server.</li>
+  <li><b>Sending</b>: sender's server writes the message to the conversation's store (Cassandra, partitioned by conversation id, ordered by message id), then routes it to recipients' servers; offline recipients get a push notification.</li>
+  <li><b>Ordering</b>: per-conversation sequence numbers assigned by the store or a per-conversation owner; clients sort and detect gaps.</li>
+  <li><b>Delivery receipts</b>: sent (server stored), delivered (recipient device acked), read.</li>
+  <li><b>Group chat</b>: fan-out to members; for very large groups, members pull.</li>
+  <li><b>End-to-end encryption</b>: server stores ciphertext only; key exchange per device.</li>
+</ul>
+
+<h2>Notification service</h2>
+<p>Very relevant to payments: "you received ¥2,000", OTP codes, payment receipts.</p>
+<ol class="seq">
+  <li><span class="who">Producers</span><span>Services publish notification requests to Kafka with a template id, user id, channel preferences and a dedup key.</span></li>
+  <li><span class="who">Notification svc</span><span>Checks user preferences and quiet hours, renders the template in the user's language, rate-limits per user.</span></li>
+  <li><span class="who">Channel workers</span><span>Separate queues for push (APNs, FCM), SMS, email, in-app. Each has its own retry policy and provider failover.</span></li>
+  <li><span class="who">Tracking</span><span>Store status per notification (sent, delivered, opened) for support and analytics.</span></li>
+</ol>
+<ul>
+  <li><b>Priorities</b>: OTP and security alerts on a high-priority queue that marketing can never delay.</li>
+  <li><b>Dedup</b>: dedup key per notification so retries don't send twice.</li>
+  <li><b>Provider limits</b>: token bucket per provider; failover to a second SMS provider.</li>
+</ul>
+
+<h2>Stock exchange order book (a fintech favourite)</h2>
+<p><b>Key facts</b>: ultra-low latency, strict ordering, fairness, every event auditable.</p>
+<ul>
+  <li><b>Matching engine</b>: one single-threaded process per instrument holds the order book in memory: buy and sell sides sorted by price, then time (price-time priority). Single-threaded means no locks and deterministic results.</li>
+  <li><b>Sequencer</b>: all incoming orders get a sequence number and are written to a durable log before matching. Replaying the log rebuilds the book exactly; a hot standby replays the same log.</li>
+  <li><b>Market data</b>: trades and book changes are published from the log to subscribers.</li>
+  <li><b>Risk checks</b> before the sequencer: does the account have the funds or shares?</li>
+</ul>
+<pre><code class="js" data-run>// Price-time priority matching for one instrument (simplified: limit orders only).
+class OrderBook {
+  constructor() { this.bids = []; this.asks = []; this.seq = 0; }   // arrays kept sorted
+  submit(side, price, qty, id) {
+    const order = { id, side, price, qty, seq: ++this.seq };
+    const book = side === "BUY" ? this.asks : this.bids;
+    const crosses = (o) => (side === "BUY" ? o.price &lt;= price : o.price >= price);
+    const trades = [];
+    while (order.qty > 0 &amp;&amp; book.length &amp;&amp; crosses(book[0])) {
+      const best = book[0], q = Math.min(order.qty, best.qty);
+      trades.push(`${q} @ ${best.price} (${side === "BUY" ? order.id + " buys from " + best.id : best.id + " buys from " + order.id})`);
+      order.qty -= q; best.qty -= q;
+      if (best.qty === 0) book.shift();
+    }
+    if (order.qty > 0) {
+      const mine = side === "BUY" ? this.bids : this.asks;
+      mine.push(order);
+      // best price first; equal prices by arrival (seq)
+      mine.sort((a, b) => (side === "BUY" ? b.price - a.price : a.price - b.price) || a.seq - b.seq);
+    }
+    return trades;
+  }
+}
+
+const ob = new OrderBook();
+ob.submit("SELL", 1010, 100, "S1");
+ob.submit("SELL", 1005, 50, "S2");
+ob.submit("SELL", 1005, 70, "S3");           // same price as S2, arrived later
+console.log(ob.submit("BUY", 1008, 100, "B1"));
+console.log("asks left:", ob.asks.map((o) => `${o.id} ${o.qty}@${o.price}`).join(", "));
+console.log(ob.submit("BUY", 1000, 30, "B2"), "→ rests on the book:", ob.bids.map((o) => o.id).join(","));</code></pre>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Why not generate short URLs by hashing the long URL?</summary><div>Truncated hashes collide, so you'd need collision checks, and the same URL always maps to the same key (no per-user links or analytics). Encoding a unique id is simpler and guaranteed unique.</div></details>
+<details class="q"><summary>What's the hybrid fan-out approach for news feeds?</summary><div>Push posts into followers' feeds for normal users, but for accounts with huge follower counts, don't fan out; followers pull those posts at read time and merge them with their pushed feed.</div></details>
+<details class="q"><summary>Why is a matching engine usually single-threaded per instrument?</summary><div>It removes locking and makes processing deterministic, so replaying the sequenced input log always produces the same trades. That gives both speed and exact recovery.</div></details>
+</section>

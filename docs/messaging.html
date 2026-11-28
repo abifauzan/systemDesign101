@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Queues, streams and events · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="messaging">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="messaging.html" data-slug="messaging" aria-current="page"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 08 · Building blocks · about 30 min</div>
+  <h1>Queues, streams and events</h1>
+  <p class="lede">When to process work asynchronously, how Kafka-style logs work, delivery guarantees, and idempotent consumers.</p>
+  
+
+<p>Not everything needs to happen while the user waits. Sending a receipt, updating analytics, paying out to a bank, or notifying a merchant can happen a moment later. Moving that work onto a queue makes the user-facing path faster and stops a slow dependency from taking you down.</p>
+
+<h2 id="why-go-asynchronous">Why go asynchronous</h2>
+<ul>
+  <li><b>Lower latency</b>: respond as soon as the critical part is done.</li>
+  <li><b>Absorb spikes</b>: a queue buffers a campaign burst; workers drain it at a steady pace.</li>
+  <li><b>Isolate failures</b>: if the email provider is down, payments still work; emails wait in the queue.</li>
+  <li><b>Fan out</b>: one "payment succeeded" event can feed notifications, loyalty points, analytics and fraud models without the payment service knowing about any of them.</li>
+</ul>
+
+<h2 id="queue-vs-log-stream">Queue vs log (stream)</h2>
+<div class="grid2">
+  <div class="box"><h4>Message queue</h4><p>RabbitMQ, Amazon SQS. Each message goes to one consumer and is deleted once acknowledged. Good for <b>work distribution</b>: "send this email", "call this bank".</p></div>
+  <div class="box"><h4>Log / stream</h4><p>Kafka, Amazon Kinesis, Pulsar. Messages are appended to a durable log and kept for days. Many consumer groups read the same log independently, each tracking its own position. Good for <b>events</b> that several systems care about, and for replaying history.</p></div>
+</div>
+
+<h2 id="how-kafka-works-the-parts-interviewers-ask-about">How Kafka works (the parts interviewers ask about)</h2>
+<div class="flow">
+  <span class="n">Producers</span><span class="a">key = accountId</span>
+  <span class="n">Topic: payments<small>partitions 0 … 11</small></span><span class="a"></span>
+  <span class="n">Consumer group: notifications</span>
+  <span class="n">Consumer group: ledger-sync</span>
+</div>
+<ul>
+  <li><b>Topic</b>: a named stream, such as <code>payments.succeeded</code>.</li>
+  <li><b>Partition</b>: a topic is split into partitions, each an ordered log. Partitions are the unit of parallelism and ordering.</li>
+  <li><b>Key</b>: messages with the same key go to the same partition, so <b>they stay in order</b>. Use the account id as the key and all events for one account are processed in order.</li>
+  <li><b>Offset</b>: each message's position in its partition. Consumers commit the offset they've processed.</li>
+  <li><b>Consumer group</b>: a set of consumers sharing the work. Each partition is read by exactly one consumer in the group, so the maximum parallelism is the number of partitions.</li>
+  <li><b>Retention</b>: messages stay for a configured time (e.g. 7 days) whether consumed or not, so a new system can replay history.</li>
+  <li><b>Replication</b>: each partition is copied to several brokers. With <code>acks=all</code> and <code>min.insync.replicas=2</code>, an acknowledged message survives a broker failure.</li>
+</ul>
+
+<h2 id="delivery-guarantees">Delivery guarantees</h2>
+<div class="tbl"><table>
+<tr><th>Guarantee</th><th>How it happens</th><th>Risk</th></tr>
+<tr><td>At most once</td><td>Commit the offset before processing</td><td>A crash during processing loses the message</td></tr>
+<tr><td>At least once</td><td>Process, then commit the offset</td><td>A crash after processing but before commit means the message is processed again</td></tr>
+<tr><td>Exactly once</td><td>At least once + an idempotent consumer (or transactional processing inside one system)</td><td>Needs careful design end to end</td></tr>
+</table></div>
+<div class="callout key"><b>Key idea</b><p>Across system boundaries, "exactly once" really means <b>at-least-once delivery with idempotent processing</b>. Kafka's exactly-once feature only covers reading from and writing to Kafka itself; the moment you call a database or a bank, you need your own deduplication.</p></div>
+
+<h2 id="idempotent-consumers">Idempotent consumers</h2>
+<p>Every message carries a unique id. The consumer records processed ids in the same database transaction as its side effect. A redelivered message finds its id already recorded and is skipped.</p>
+<pre class="plain">BEGIN;
+INSERT INTO processed_messages (consumer, message_id) VALUES ('loyalty', $1);  -- unique key
+-- if that insert hits a unique violation: ROLLBACK and acknowledge (duplicate)
+UPDATE loyalty_points SET points = points + $2 WHERE user_id = $3;
+COMMIT;</pre>
+
+<pre><code class="js" data-run>// At-least-once delivery with redeliveries, made safe by an idempotent consumer.
+class FlakyQueue {
+  constructor(messages) { this.pending = [...messages]; this.seed = 3; }
+  rand() { return (this.seed = (this.seed * 16807) % 2147483647) / 2147483647; }
+  async consume(handler) {
+    while (this.pending.length) {
+      const msg = this.pending.shift();
+      await handler(msg);
+      // Simulate a crash after processing but before the ack: the broker redelivers.
+      if (this.rand() &lt; 0.3) { this.pending.push(msg); console.log("  (ack lost, redelivering", msg.id + ")"); }
+    }
+  }
+}
+
+const events = [
+  { id: "evt_1", userId: "u1", points: 15 },
+  { id: "evt_2", userId: "u1", points: 30 },
+  { id: "evt_3", userId: "u2", points: 10 },
+];
+
+async function run(idempotent) {
+  const points = new Map();
+  const processed = new Set();   // in real life: a table with a unique key, written in the same transaction
+  await new FlakyQueue(events).consume(async (m) => {
+    if (idempotent) { if (processed.has(m.id)) return; processed.add(m.id); }
+    points.set(m.userId, (points.get(m.userId) || 0) + m.points);
+  });
+  return Object.fromEntries(points);
+}
+
+console.log("naive consumer:     ", JSON.stringify(await run(false)));
+console.log("idempotent consumer:", JSON.stringify(await run(true)), " (expected u1: 45, u2: 10)");</code></pre>
+
+<h2 id="failures-retries-and-dead-letter-queues">Failures: retries and dead-letter queues</h2>
+<ul>
+  <li><b>Transient errors</b> (timeout, 503): retry with exponential backoff. In Kafka, don't block the partition: move the message to a retry topic with a delay (<code>payments.retry.1m</code>, <code>payments.retry.10m</code>).</li>
+  <li><b>Permanent errors</b> (bad data, bug): after N attempts, send to a <b>dead-letter queue</b> and alert. A human or a fix-and-replay job handles it.</li>
+  <li><b>Poison messages</b>: one bad message that crashes the consumer forever blocks its whole partition. Always cap retries.</li>
+</ul>
+
+<h2 id="ordering">Ordering</h2>
+<p>Global ordering doesn't scale. Order only where it matters: per account, per payment. Use that as the partition key. If an event can still arrive out of order (after a retry), include a version or sequence number and ignore events older than the state you already have.</p>
+
+<h2 id="back-pressure">Back pressure</h2>
+<p>If producers are faster than consumers, the queue grows without limit. Watch <b>consumer lag</b> (how far behind the newest message consumers are). Add consumers up to the partition count, slow producers down, or shed low-priority work. Consumer lag is one of the most important alerts in an event-driven payment system.</p>
+
+<h2 id="the-dual-write-problem-preview">The dual-write problem (preview)</h2>
+<p>A payment service writes the payment to its database and then publishes "payment succeeded" to Kafka. If it crashes between the two, the database says paid but nobody is notified. If it publishes first and the database write fails, others act on a payment that doesn't exist. The fix is the <b>transactional outbox</b>: write the event to an outbox table in the same database transaction, and have a separate relay publish it. Chapter 15 implements it.</p>
+
+<div class="callout bank"><b>In banking and payments</b><p>Use events for everything <i>after</i> the money moves: notifications, loyalty points, analytics, merchant webhooks, fraud model features. Keep the money movement itself, the ledger write, in a synchronous database transaction. "We publish a debit event and a consumer applies it to the balance later" makes it very hard to stop overspending.</p></div>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>You need all events for one wallet processed in order, but want 50 consumers in parallel. How?</summary><div>Use a topic with at least 50 partitions and the wallet id as the message key. Each wallet's events go to one partition and are processed in order by one consumer, while different wallets run in parallel.</div></details>
+<details class="q"><summary>Why isn't Kafka's exactly-once setting enough to avoid double-crediting loyalty points?</summary><div>It only covers reads and writes within Kafka. Updating a database is outside it, so a crash after the database update and before the offset commit causes reprocessing. The consumer must deduplicate by message id in the same database transaction.</div></details>
+<details class="q"><summary>What's a dead-letter queue for?</summary><div>Messages that keep failing after the maximum retries. Moving them aside stops one bad message from blocking the partition, and they're kept for investigation and replay.</div></details>
+<details class="q"><summary>Which metric tells you consumers are falling behind?</summary><div>Consumer lag: the difference between the latest offset in each partition and the consumer group's committed offset.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="messaging">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="transactions.html"><small>Previous</small>Transactions, isolation and locking</a>
+    <a class="pager-next" href="distributed-systems.html"><small>Next</small>Distributed systems essentials</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#why-go-asynchronous">Why go asynchronous</a><a class="toc-l2" href="#queue-vs-log-stream">Queue vs log (stream)</a><a class="toc-l2" href="#how-kafka-works-the-parts-interviewers-ask-about">How Kafka works (the parts interviewers ask about)</a><a class="toc-l2" href="#delivery-guarantees">Delivery guarantees</a><a class="toc-l2" href="#idempotent-consumers">Idempotent consumers</a><a class="toc-l2" href="#failures-retries-and-dead-letter-queues">Failures: retries and dead-letter queues</a><a class="toc-l2" href="#ordering">Ordering</a><a class="toc-l2" href="#back-pressure">Back pressure</a><a class="toc-l2" href="#the-dual-write-problem-preview">The dual-write problem (preview)</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

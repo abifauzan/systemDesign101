@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>How money moves · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="how-money-moves">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link active" href="how-money-moves.html" data-slug="how-money-moves" aria-current="page"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 11 · Finance and banking · about 40 min</div>
+  <h1>How money moves</h1>
+  <p class="lede">The parties, rails and life cycles behind card payments, bank transfers, QR codes and wallets, in Japan, Indonesia and beyond.</p>
+  
+
+<p>Before you can design a payment system you need to know what really happens when money moves. Almost every payment, whatever the method, goes through the same three stages: <b>authorisation</b> (may this happen?), <b>clearing</b> (exchanging the details of what happened) and <b>settlement</b> (actually moving the money between banks). Understanding that gap between "approved" and "settled" is what separates fintech engineers from everyone else in an interview.</p>
+
+<h2 id="the-parties">The parties</h2>
+<div class="tbl"><table>
+<tr><th>Party</th><th>Role</th></tr>
+<tr><td>Payer / cardholder</td><td>The person paying.</td></tr>
+<tr><td>Payee / merchant</td><td>The person or business being paid.</td></tr>
+<tr><td>Issuer (issuing bank)</td><td>The payer's bank or card issuer. Approves or declines, holds the payer's money or credit line.</td></tr>
+<tr><td>Acquirer (acquiring bank)</td><td>The merchant's bank for card payments. Takes on the merchant risk and receives the funds.</td></tr>
+<tr><td>Card network (scheme)</td><td>Visa, Mastercard, JCB, Amex, UnionPay, and domestic networks (GPN in Indonesia). Routes messages between acquirers and issuers and sets the rules.</td></tr>
+<tr><td>Payment gateway / PSP</td><td>Stripe, Adyen, Midtrans, Xendit, GMO Payment Gateway. Gives merchants one API for many methods and handles the connections.</td></tr>
+<tr><td>Processor</td><td>Technical company that processes transactions for an issuer or acquirer.</td></tr>
+<tr><td>Wallet provider</td><td>Holds stored value for users (PayPay, LINE Pay, GoPay, OVO, DANA). Licensed as a funds-transfer or e-money operator.</td></tr>
+<tr><td>Clearing house / switch</td><td>Zengin-Net in Japan, the national switches in Indonesia, NPCI in India. Exchanges payment instructions between banks.</td></tr>
+<tr><td>Central bank</td><td>Bank of Japan, Bank Indonesia. Runs the settlement system where banks finally settle with each other.</td></tr>
+</table></div>
+
+<h2 id="card-payments-the-full-life-cycle">Card payments: the full life cycle</h2>
+<h3 id="1-authorisation-real-time-seconds">1. Authorisation (real time, seconds)</h3>
+<ol class="seq">
+  <li><span class="who">Customer → Merchant</span><span>Taps a card or enters it online.</span></li>
+  <li><span class="who">Merchant → PSP / Acquirer</span><span>Sends an authorisation request: card token, amount, currency, merchant category.</span></li>
+  <li><span class="who">Acquirer → Network</span><span>Routes the request (ISO 8583 message) to the card network.</span></li>
+  <li><span class="who">Network → Issuer</span><span>Issuer checks the card, available balance or credit, fraud rules, and may ask for 3-D Secure.</span></li>
+  <li><span class="who">Issuer → back</span><span>Approves with an authorisation code and places a <b>hold</b> on the funds, or declines with a reason code.</span></li>
+</ol>
+<p>No money has moved yet. The issuer has only reduced the cardholder's <b>available</b> balance.</p>
+
+<h3 id="2-capture">2. Capture</h3>
+<p>The merchant confirms it wants the money. Shops capture immediately; hotels and car rentals authorise first and capture the final amount later; online shops often capture when the item ships. Uncaptured authorisations expire (often after about 7 days), and the hold is released.</p>
+
+<h3 id="3-clearing-and-settlement-batch-usually-daily">3. Clearing and settlement (batch, usually daily)</h3>
+<p>The acquirer sends captured transactions to the network in a clearing file. The network calculates what each bank owes every other bank, nets it, and the banks settle through their accounts. The acquirer then pays the merchant, minus fees, typically one or more days later (T+1, T+2).</p>
+
+<h3 id="fees">Fees</h3>
+<p>The merchant pays a <b>merchant discount rate</b> (MDR), say 3.25%. Most goes to the issuer as <b>interchange</b>, some to the network as scheme fees, and the rest is the acquirer's or PSP's margin. Wallets and QR schemes compete by charging merchants less.</p>
+
+<h3 id="refunds-and-chargebacks">Refunds and chargebacks</h3>
+<ul>
+  <li><b>Refund</b>: the merchant sends money back. It is a new transaction linked to the original, not an edit of it.</li>
+  <li><b>Chargeback</b>: the cardholder disputes with their issuer ("I didn't buy this", "it never arrived"). The issuer takes the money back from the acquirer, who takes it from the merchant. The merchant can contest with evidence. Disputes can arrive months later, so your system must link them to old payments.</li>
+</ul>
+
+<div class="callout key"><b>Key idea</b><p>Your payment's state is not "paid" or "not paid". It moves through <code>AUTHORISED → CAPTURED → SETTLED</code>, and later possibly <code>REFUNDED</code> or <code>DISPUTED</code>. Each state changes different balances. Model it as a state machine (chapter 14).</p></div>
+
+<h2 id="bank-transfers">Bank transfers</h2>
+<h3 id="three-kinds-of-rails">Three kinds of rails</h3>
+<div class="tbl"><table>
+<tr><th>Kind</th><th>How it settles</th><th>Examples</th></tr>
+<tr><td>Batch / deferred net settlement</td><td>Payments collected through the day, netted, settled at set times</td><td>ACH (US), SEPA Credit Transfer (EU), Bacs (UK), SKNBI (Indonesia)</td></tr>
+<tr><td>Real-time retail (fast payments)</td><td>Each payment confirmed in seconds, 24/7; banks settle the net positions later or via prefunded accounts</td><td>Zengin More Time System (Japan), BI-FAST (Indonesia), UPI/IMPS (India), FedNow &amp; RTP (US), Faster Payments (UK), SEPA Instant (EU)</td></tr>
+<tr><td>RTGS: real-time gross settlement</td><td>Each payment settled individually and finally in central bank money</td><td>BOJ-NET (Japan), BI-RTGS (Indonesia), Fedwire (US), CHAPS (UK), TARGET2 / T2 (EU)</td></tr>
+</table></div>
+
+<h3 id="japan">Japan</h3>
+<ul>
+  <li><b>Zengin System</b>: the interbank network for domestic transfers between almost all Japanese banks. It originally ran during "core time" on weekdays; since October 2018 the <b>More Time System</b> lets transfers run 24 hours a day, 365 days a year at participating banks.</li>
+  <li><b>BOJ-NET</b>: the Bank of Japan's RTGS system for large-value payments and final settlement between banks.</li>
+  <li><b>JPQR</b>: the unified QR code standard promoted since 2019, based on EMVCo's QR specification, so one code at a shop can work for several payment apps.</li>
+  <li><b>Wallets</b> operate under the Payment Services Act. A wallet often holds several kinds of balance with different rules, for example a withdrawable balance that needs identity verification, a balance that can be spent but not withdrawn, and reward points. Your ledger must keep these as separate accounts.</li>
+</ul>
+
+<h3 id="indonesia">Indonesia</h3>
+<ul>
+  <li><b>QRIS</b>: Bank Indonesia's national QR standard launched in 2019, built with the payment system association (ASPI) on the EMVCo standard. Any QRIS code can be paid by any participating bank app or e-wallet. It started with merchant-presented mode: static stickers for small merchants and dynamic codes with the amount for larger ones.</li>
+  <li><b>BI-FAST</b>: Bank Indonesia's real-time, 24/7 retail transfer system.</li>
+  <li><b>BI-RTGS</b> for large values; <b>SKNBI</b> for batch clearing.</li>
+  <li><b>E-wallets</b> (GoPay, OVO, DANA, ShopeePay, LinkAja) are licensed by Bank Indonesia, with balance caps that differ for verified and unverified users.</li>
+</ul>
+
+<h3 id="real-time-doesn-t-mean-settled">Real-time doesn't mean settled</h3>
+<p>On many fast-payment systems the payee's bank credits the customer within seconds, but the banks themselves settle net positions with each other later through the central bank. The payee's bank is taking a short credit risk on the sending bank, which is why these schemes need prefunding, collateral or limits.</p>
+
+<h2 id="cross-border-payments">Cross-border payments</h2>
+<ul>
+  <li><b>SWIFT</b> is a messaging network, not a money mover. Banks send instructions (MT103, or the newer ISO 20022 pacs.008) and the money moves through accounts banks hold with each other.</li>
+  <li><b>Correspondent banking</b>: a Japanese bank keeps a US dollar account (a <b>nostro</b> account, "ours, with you") at a US bank. To send dollars abroad, it instructs the US bank to move money from that account. A payment may hop through several correspondents, each taking a fee and time.</li>
+  <li><b>FX</b>: the conversion happens at one of the banks, at a rate including a spread. Quote the rate to the user, lock it for a short time, and store the exact rate used on the transaction.</li>
+  <li>Newer options: linked fast-payment systems and cross-border QR, where a traveller's home wallet pays a local QR code (Japan and several ASEAN countries have announced QR interlinking).</li>
+</ul>
+
+<h2 id="qr-code-payments">QR code payments</h2>
+<p>Two questions define the four kinds of QR payment: <b>who shows the code</b>, and <b>is it static or dynamic</b>?</p>
+<div class="grid2">
+  <div class="box"><h4>Merchant-presented (MPM)</h4><p>The shop shows a code; the customer scans it with their app and confirms. The customer's app <b>pushes</b> money to the merchant.</p>
+  <ul><li><b>Static</b>: a printed sticker with the merchant id. The customer types the amount. Cheap, used by small shops.</li><li><b>Dynamic</b>: generated per transaction by the till, containing the amount and an order reference. No typing errors; easy to match to the order.</li></ul></div>
+  <div class="box"><h4>Consumer-presented (CPM)</h4><p>The customer shows a barcode or QR code in their app; the cashier scans it. The merchant <b>pulls</b> the money, like a card.</p>
+  <ul><li>The code is a short-lived one-time token tied to the user's account (it refreshes every minute or so), so a screenshot can't be reused.</li><li>Faster at busy tills (convenience stores, supermarkets).</li></ul></div>
+</div>
+
+<h3 id="dynamic-merchant-presented-flow">Dynamic merchant-presented flow</h3>
+<ol class="seq">
+  <li><span class="who">Till → Wallet API</span><span>Create an order: amount, merchant id, order ref. Receive a QR payload.</span></li>
+  <li><span class="who">Customer app</span><span>Scans the code, fetches the order details, shows "Pay ¥1,500 to Coffee Stand".</span></li>
+  <li><span class="who">App → Wallet API</span><span>Confirm payment with an idempotency key (and PIN or biometric if required).</span></li>
+  <li><span class="who">Wallet</span><span>Runs risk checks, debits the user's wallet and credits the merchant's wallet in one ledger transaction.</span></li>
+  <li><span class="who">Wallet → Till</span><span>Notifies the till (webhook or the till polls), which prints the receipt.</span></li>
+</ol>
+
+<h3 id="consumer-presented-flow">Consumer-presented flow</h3>
+<ol class="seq">
+  <li><span class="who">App</span><span>Requests a one-time payment token from the wallet and shows it as a barcode/QR.</span></li>
+  <li><span class="who">Till scans</span><span>Sends the token, amount and merchant id to the wallet (directly or via the acquirer/PSP).</span></li>
+  <li><span class="who">Wallet</span><span>Looks up the user by token, checks it hasn't expired or been used, debits the user, credits the merchant.</span></li>
+  <li><span class="who">Wallet → App</span><span>Pushes "You paid ¥1,500" to the user's phone.</span></li>
+</ol>
+
+<h3 id="what-s-inside-an-emvco-qr-payload">What's inside an EMVCo QR payload</h3>
+<p>EMV QR codes are a string of TLV fields (two-digit tag, two-digit length, value), ending with a CRC checksum. JPQR and QRIS both use this format.</p>
+<pre><code class="js" data-run>// Parse an EMVCo merchant-presented QR payload (TLV: 2-digit tag, 2-digit length, value).
+const NAMES = { "00": "payloadFormat", "01": "pointOfInitiation", "52": "merchantCategoryCode", "53": "currency",
+  "54": "amount", "58": "country", "59": "merchantName", "60": "merchantCity", "62": "additionalData", "63": "crc" };
+
+function parseTLV(str) {
+  const out = [];
+  for (let i = 0; i &lt; str.length; ) {
+    const tag = str.slice(i, i + 2), len = Number(str.slice(i + 2, i + 4));
+    out.push({ tag, value: str.slice(i + 4, i + 4 + len) });
+    i += 4 + len;
+  }
+  return out;
+}
+
+// CRC-16/CCITT-FALSE over everything up to and including "6304"
+function crc16(s) {
+  let crc = 0xffff;
+  for (let i = 0; i &lt; s.length; i++) {
+    crc ^= s.charCodeAt(i) &lt;&lt; 8;
+    for (let b = 0; b &lt; 8; b++) crc = crc &amp; 0x8000 ? ((crc &lt;&lt; 1) ^ 0x1021) &amp; 0xffff : (crc &lt;&lt; 1) &amp; 0xffff;
+  }
+  return crc.toString(16).toUpperCase().padStart(4, "0");
+}
+
+function buildPayload(fields) {
+  const body = fields.map(([t, v]) => t + String(v.length).padStart(2, "0") + v).join("") + "6304";
+  return body + crc16(body);
+}
+
+// A made-up dynamic code: point of initiation "12" = dynamic, currency 392 = JPY
+const qr = buildPayload([["00", "01"], ["01", "12"], ["52", "5814"], ["53", "392"], ["54", "1500"],
+  ["58", "JP"], ["59", "COFFEE STAND"], ["60", "TOKYO"], ["62", "0510ORDER12345"]]);
+console.log("payload:", qr);
+
+const parsed = Object.fromEntries(parseTLV(qr).map(({ tag, value }) => [NAMES[tag] || "tag" + tag, value]));
+console.log(parsed);
+const crcOk = crc16(qr.slice(0, -4)) === parsed.crc;
+console.log("CRC valid:", crcOk, "| dynamic:", parsed.pointOfInitiation === "12");</code></pre>
+
+<h2 id="wallets-and-stored-value">Wallets and stored value</h2>
+<ul>
+  <li><b>Closed loop</b>: balance usable only at one company (a coffee chain's card). <b>Open loop</b>: usable at many merchants (PayPay, GoPay).</li>
+  <li><b>Top-up sources</b>: bank account (direct debit or transfer), card, convenience store cash, ATM, salary. Each has different settlement times and risks (a card top-up can be charged back weeks later).</li>
+  <li><b>Safeguarding</b>: regulators require that customer balances are protected, held in trust accounts at banks, guaranteed, or deposited with the regulator (in Japan, a deposit with the Legal Affairs Bureau or a bank guarantee is part of the rules). Your ledger must prove at any time that the money you owe users is covered.</li>
+  <li><b>Internal vs external movement</b>: a payment from one wallet user to another merchant on the same wallet is just a ledger entry: no bank is involved, which is why it can be instant and cheap. Money only touches the banking system on top-up and withdrawal.</li>
+</ul>
+
+<div class="callout bank"><b>In banking and payments</b><p>When you design a wallet in an interview, say this explicitly: "Payments between our own users are internal ledger transfers, so they're instant and don't depend on banks. Bank rails are only involved for top-ups and withdrawals, which are asynchronous and need reconciliation." It frames the whole design correctly.</p></div>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>A card payment is approved. Has the merchant been paid?</summary><div>No. Authorisation only places a hold on the cardholder's funds. The merchant must capture, the transaction goes through clearing, and the acquirer pays the merchant after settlement, usually one or more days later.</div></details>
+<details class="q"><summary>What's the difference between a refund and a chargeback?</summary><div>A refund is started by the merchant. A chargeback is started by the cardholder through their issuer, which forcibly reverses the payment unless the merchant successfully disputes it.</div></details>
+<details class="q"><summary>Why do consumer-presented QR codes refresh every minute?</summary><div>The code is a one-time token that lets the merchant pull money. Short expiry and single use stop someone from photographing it and paying with it later.</div></details>
+<details class="q"><summary>Is SWIFT a payment system that moves money?</summary><div>No. It's a secure messaging network. Money moves through accounts that banks hold with each other (correspondent banking) and through settlement systems such as RTGS.</div></details>
+<details class="q"><summary>Why can a P2P payment inside a wallet be instant while a bank withdrawal takes longer?</summary><div>The P2P payment is an internal ledger transfer between two accounts the wallet controls. A withdrawal must go through an external bank rail, which has its own processing, cut-off times and confirmation.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="how-money-moves">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="reliability.html"><small>Previous</small>Reliability patterns</a>
+    <a class="pager-next" href="money-in-code.html"><small>Next</small>Representing money in code</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#the-parties">The parties</a><a class="toc-l2" href="#card-payments-the-full-life-cycle">Card payments: the full life cycle</a><a class="toc-l3" href="#1-authorisation-real-time-seconds">1. Authorisation (real time, seconds)</a><a class="toc-l3" href="#2-capture">2. Capture</a><a class="toc-l3" href="#3-clearing-and-settlement-batch-usually-daily">3. Clearing and settlement (batch, usually daily)</a><a class="toc-l3" href="#fees">Fees</a><a class="toc-l3" href="#refunds-and-chargebacks">Refunds and chargebacks</a><a class="toc-l2" href="#bank-transfers">Bank transfers</a><a class="toc-l3" href="#three-kinds-of-rails">Three kinds of rails</a><a class="toc-l3" href="#japan">Japan</a><a class="toc-l3" href="#indonesia">Indonesia</a><a class="toc-l3" href="#real-time-doesn-t-mean-settled">Real-time doesn't mean settled</a><a class="toc-l2" href="#cross-border-payments">Cross-border payments</a><a class="toc-l2" href="#qr-code-payments">QR code payments</a><a class="toc-l3" href="#dynamic-merchant-presented-flow">Dynamic merchant-presented flow</a><a class="toc-l3" href="#consumer-presented-flow">Consumer-presented flow</a><a class="toc-l3" href="#what-s-inside-an-emvco-qr-payload">What's inside an EMVCo QR payload</a><a class="toc-l2" href="#wallets-and-stored-value">Wallets and stored value</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

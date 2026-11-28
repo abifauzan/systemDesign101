@@ -1,0 +1,144 @@
+<!-- {"title":"Transactions, isolation and locking","part":"Building blocks","summary":"ACID, the anomalies that lose money, isolation levels, and the three safe ways to update a balance.","minutes":35} -->
+
+<p>Two people tapping "Pay" at the same moment on the same account is the most common way payment systems lose money. This chapter explains what goes wrong and the techniques that stop it. It's one of the most important chapters for a fintech interview.</p>
+
+<h2>ACID in plain words</h2>
+<div class="tbl"><table>
+<tr><th>Letter</th><th>Meaning</th><th>Payment example</th></tr>
+<tr><td><b>Atomicity</b></td><td>All of the transaction happens or none of it does.</td><td>Debit Alice and credit Bob together, never only one side.</td></tr>
+<tr><td><b>Consistency</b></td><td>Rules (constraints) hold before and after.</td><td>Balance never below zero; debits equal credits.</td></tr>
+<tr><td><b>Isolation</b></td><td>Concurrent transactions don't see each other's half-finished work.</td><td>Two payments from the same account don't both see the old balance.</td></tr>
+<tr><td><b>Durability</b></td><td>Once committed, it survives crashes.</td><td>A confirmed payment is still there after a power cut.</td></tr>
+</table></div>
+
+<h2>Anomalies: how concurrency breaks things</h2>
+<h3>Lost update: the classic double-spend</h3>
+<p>Alice has ¥1,000. Two payments of ¥800 arrive at the same time. Both read the balance, both see ¥1,000, both decide there's enough, both write ¥200. Alice spent ¥1,600 from ¥1,000. Run it:</p>
+<pre><code class="js" data-run>// A tiny "database" with async reads and writes, so requests can interleave like real ones.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const db = { accounts: new Map([["alice", { balance: 1000, version: 1 }]]) };
+const read = async (id) => { await sleep(5); return { ...db.accounts.get(id) }; };
+const write = async (id, row) => { await sleep(5); db.accounts.set(id, row); };
+
+// BROKEN: read, check, then write
+async function payNaive(id, amount) {
+  const acct = await read(id);
+  if (acct.balance &lt; amount) return "declined";
+  await write(id, { ...acct, balance: acct.balance - amount });
+  return "approved";
+}
+
+const results = await Promise.all([payNaive("alice", 800), payNaive("alice", 800)]);
+console.log(results, "final balance:", db.accounts.get("alice").balance);
+console.log("Money spent:", 800 * results.filter((r) => r === "approved").length, "from a balance of 1000");</code></pre>
+
+<h3>The other anomalies</h3>
+<div class="tbl"><table>
+<tr><th>Anomaly</th><th>What happens</th></tr>
+<tr><td>Dirty read</td><td>You read another transaction's uncommitted change, and it later rolls back.</td></tr>
+<tr><td>Non-repeatable read</td><td>You read a row twice in one transaction and get different values.</td></tr>
+<tr><td>Phantom read</td><td>You run the same query twice and new rows appear (e.g. "sum of today's withdrawals").</td></tr>
+<tr><td>Lost update</td><td>Two read-modify-write cycles overwrite each other (above).</td></tr>
+<tr><td>Write skew</td><td>Two transactions each check a condition over several rows, then update different rows, together breaking the rule. Example: a daily limit of ¥100,000 checked by summing today's payments; two concurrent ¥60,000 payments both see ¥0 used.</td></tr>
+</table></div>
+
+<h2>Isolation levels</h2>
+<div class="tbl"><table>
+<tr><th>Level</th><th>Prevents</th><th>Still allows</th><th>Notes</th></tr>
+<tr><td>Read uncommitted</td><td>(almost nothing)</td><td>Dirty reads</td><td>Not really used.</td></tr>
+<tr><td>Read committed</td><td>Dirty reads</td><td>Non-repeatable reads, phantoms, lost updates, write skew</td><td>Default in PostgreSQL and Oracle.</td></tr>
+<tr><td>Repeatable read / snapshot</td><td>Non-repeatable reads; lost updates in PostgreSQL</td><td>Write skew</td><td>Default in MySQL InnoDB.</td></tr>
+<tr><td>Serializable</td><td>Everything</td><td>Nothing</td><td>Safest. Transactions may fail with a serialization error and must be retried.</td></tr>
+</table></div>
+<div class="callout key"><b>Key idea</b><p>The default level in most databases does <b>not</b> prevent lost updates or write skew. You must protect balance updates explicitly with one of the three techniques below, or run those transactions as serializable with retries.</p></div>
+
+<h2>Three safe ways to update a balance</h2>
+
+<h3>1. Atomic conditional update (simplest, often best)</h3>
+<p>Let the database do the check and the change in one statement. The row is locked for the duration of the statement, so two updates can't interleave.</p>
+<pre class="plain">UPDATE accounts
+SET    balance = balance - 800
+WHERE  id = 'alice' AND balance >= 800
+RETURNING balance;
+-- 1 row updated  → approved
+-- 0 rows updated → declined (insufficient funds)</pre>
+
+<h3>2. Pessimistic locking (SELECT … FOR UPDATE)</h3>
+<p>Lock the row when you read it. Other transactions wanting the same row wait until you commit. Use it when you need to read, run logic in your code, then write, all inside one transaction.</p>
+<pre class="plain">BEGIN;
+SELECT balance FROM accounts WHERE id = 'alice' FOR UPDATE;  -- others now wait
+-- application checks limits, fees, risk rules…
+UPDATE accounts SET balance = balance - 800 WHERE id = 'alice';
+INSERT INTO ledger_entries (…) VALUES (…);
+COMMIT;                                                      -- lock released</pre>
+
+<h3>3. Optimistic locking (version column)</h3>
+<p>Don't lock. Read the row with its version, and when you write, require that the version hasn't changed. If it has, someone else got there first: re-read and retry.</p>
+<pre class="plain">UPDATE accounts SET balance = 200, version = version + 1
+WHERE id = 'alice' AND version = 7;   -- 0 rows → conflict, retry</pre>
+
+<pre><code class="js" data-run>// Fixing the double-spend with optimistic locking (compare-and-set on a version number).
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const db = { accounts: new Map([["alice", { balance: 1000, version: 1 }]]) };
+const read = async (id) => { await sleep(5); return { ...db.accounts.get(id) }; };
+
+// Like: UPDATE … SET balance=$1, version=version+1 WHERE id=$2 AND version=$3
+async function compareAndSet(id, expectedVersion, newBalance) {
+  await sleep(5);
+  const cur = db.accounts.get(id);
+  if (cur.version !== expectedVersion) return false;      // 0 rows updated
+  db.accounts.set(id, { balance: newBalance, version: cur.version + 1 });
+  return true;                                             // 1 row updated
+}
+
+async function payOptimistic(id, amount, maxRetries = 3) {
+  for (let attempt = 1; attempt &lt;= maxRetries; attempt++) {
+    const acct = await read(id);
+    if (acct.balance &lt; amount) return `declined (attempt ${attempt})`;
+    if (await compareAndSet(id, acct.version, acct.balance - amount)) return `approved (attempt ${attempt})`;
+    // someone changed the row since we read it: loop and re-read
+  }
+  return "failed: too much contention";
+}
+
+const results = await Promise.all([payOptimistic("alice", 800), payOptimistic("alice", 800)]);
+console.log(results, "final:", db.accounts.get("alice"));</code></pre>
+
+<h3>Which one to choose</h3>
+<div class="tbl"><table>
+<tr><th>Technique</th><th>Best when</th><th>Downside</th></tr>
+<tr><td>Atomic conditional update</td><td>The rule fits in SQL (balance ≥ amount)</td><td>Complex business logic doesn't fit in one statement</td></tr>
+<tr><td>Pessimistic lock</td><td>High contention on the same row; logic in code</td><td>Waiting; deadlocks if locks are taken in different orders</td></tr>
+<tr><td>Optimistic lock</td><td>Low contention (most personal accounts)</td><td>Lots of retries on hot rows like a merchant's account</td></tr>
+</table></div>
+
+<h2>Deadlocks and lock ordering</h2>
+<p>Transfer A: Alice → Bob locks Alice then Bob. Transfer B: Bob → Alice locks Bob then Alice. Each waits for the other forever. Databases detect this and kill one transaction, but it's better to avoid it: <b>always lock accounts in a fixed order</b>, such as ascending account id.</p>
+<pre><code class="js" data-run>// Lock ordering: whatever the transfer direction, lock the lower id first.
+function lockOrder(fromId, toId) {
+  return [fromId, toId].sort(); // both transfers lock in the same order → no deadlock
+}
+console.log("alice → bob locks", lockOrder("alice", "bob"));
+console.log("bob → alice locks", lockOrder("bob", "alice"));
+
+// SQL equivalent, one statement locks both rows in id order:
+// SELECT id, balance FROM accounts WHERE id IN ($1, $2) ORDER BY id FOR UPDATE;</code></pre>
+
+<h2>Write skew and limits</h2>
+<p>A daily spending limit checks a sum over many rows, so locking one row isn't enough. Options:</p>
+<ul>
+  <li>Keep a counter row per user per day (<code>daily_spend(user_id, date, total)</code>) and update it with an atomic conditional update: <code>SET total = total + $amt WHERE total + $amt &lt;= $limit</code>. Now the limit is protected by a single-row lock.</li>
+  <li>Lock the user's account row with <code>FOR UPDATE</code> before summing, so all payments for that user run one at a time.</li>
+  <li>Run the transaction at serializable isolation and retry on serialization failure.</li>
+</ul>
+
+<div class="callout bank"><b>In banking and payments</b><p>Core banking systems often keep balances in two forms: the <b>ledger balance</b> (sum of posted entries) and the <b>available balance</b> (ledger balance minus holds for pending card authorisations). Authorisation checks the available balance. When you design a wallet, mention holds: a card authorisation reserves money now and is captured or released later (chapter 11).</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Does PostgreSQL's default isolation level prevent the double-spend in the first example?</summary><div>No. Read committed allows lost updates when you read the balance and write it back in separate statements. Use an atomic conditional update, SELECT … FOR UPDATE, a version check, or serializable isolation with retries.</div></details>
+<details class="q"><summary>Write a single SQL statement that deducts ¥500 only if the balance allows it.</summary><div><code>UPDATE accounts SET balance = balance - 500 WHERE id = $1 AND balance >= 500 RETURNING balance;</code> Zero rows updated means insufficient funds.</div></details>
+<details class="q"><summary>When is optimistic locking a bad choice?</summary><div>When many transactions update the same row at once, such as a popular merchant's account during a campaign. Most attempts conflict and retry, wasting work. Use pessimistic locks, sub-accounts, or batching for hot rows.</div></details>
+<details class="q"><summary>How do you avoid deadlocks in transfers between two accounts?</summary><div>Always acquire locks in a global order (for example by ascending account id), regardless of which account is the sender.</div></details>
+<details class="q"><summary>What is write skew? Give a payment example.</summary><div>Two transactions read an overlapping set of rows, each makes a decision that's valid alone, and they write different rows, breaking a rule together. Example: two concurrent payments each sum today's spending, both see room under the daily limit, both insert, and the total exceeds the limit.</div></details>
+</section>

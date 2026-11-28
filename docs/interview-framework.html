@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The system design interview · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="interview-framework">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link active" href="interview-framework.html" data-slug="interview-framework" aria-current="page"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="stacks-heaps-search.html" data-slug="stacks-heaps-search"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 01 · Start here · about 25 min</div>
+  <h1>The system design interview</h1>
+  <p class="lede">What interviewers are actually scoring, and a 45-minute structure you can apply to any design question.</p>
+  
+
+<p>A system design interview is a conversation about trade-offs. There is no single correct answer. The interviewer wants to see how you turn a vague problem into a working design, how you reason about scale and failure, and whether you can go deep on the parts that matter. This chapter gives you a structure to follow so that you spend your energy on the problem, not on deciding what to do next.</p>
+
+<h2 id="what-is-being-scored">What is being scored</h2>
+<p>Most companies use a rubric with four or five areas. The names differ, but the substance is the same:</p>
+<div class="tbl"><table>
+<tr><th>Area</th><th>What a strong senior answer shows</th></tr>
+<tr><td>Problem navigation</td><td>You ask clarifying questions, state assumptions out loud, and agree on scope before drawing anything.</td></tr>
+<tr><td>Solution design</td><td>A design that works end to end, with components that each have a clear job.</td></tr>
+<tr><td>Trade-offs</td><td>For each major choice you name at least one alternative and say why you didn't pick it.</td></tr>
+<tr><td>Depth</td><td>You can go two or three levels deep on the hard parts: data model, consistency, failure handling.</td></tr>
+<tr><td>Operations</td><td>You think about what breaks, how you would know, and how you would recover.</td></tr>
+<tr><td>Communication</td><td>You drive the conversation, check in with the interviewer, and keep the design readable.</td></tr>
+</table></div>
+
+<div class="callout key"><b>Key idea</b><p>At senior level you are expected to <b>drive</b>. A mid-level candidate waits for the interviewer to ask "what about failures?". A senior candidate raises it first.</p></div>
+
+<h2 id="the-45-minute-structure">The 45-minute structure</h2>
+<p>Use the same six stages every time. The times are a guide for a 45-minute slot; scale them for 60 minutes.</p>
+<div class="flow">
+  <span class="n">1. Requirements<small>5 min</small></span><span class="a"></span>
+  <span class="n">2. Estimates<small>5 min</small></span><span class="a"></span>
+  <span class="n">3. API &amp; data<small>5 min</small></span><span class="a"></span>
+  <span class="n">4. High-level design<small>10 min</small></span><span class="a"></span>
+  <span class="n">5. Deep dives<small>15 min</small></span><span class="a"></span>
+  <span class="n">6. Wrap-up<small>5 min</small></span>
+</div>
+
+<h3 id="1-requirements-5-minutes">1. Requirements (5 minutes)</h3>
+<p>Split them into two lists and write both down where the interviewer can see them.</p>
+<ul>
+  <li><b>Functional requirements</b> are what the system does. Keep it to the 3 to 5 most important features. "Users can send money to another user", "users can see their transaction history".</li>
+  <li><b>Non-functional requirements</b> are the qualities: scale, latency, availability, consistency, durability, security. These drive most of your design choices.</li>
+  <li><b>Out of scope</b>: say what you are leaving out. "I'll skip sign-up and KYC unless you want me to cover it."</li>
+</ul>
+<p>Questions worth asking for almost any problem:</p>
+<ul>
+  <li>Who are the users and how many? Daily active users, peak vs average.</li>
+  <li>What is the read-to-write ratio?</li>
+  <li>What latency is acceptable for the main operations?</li>
+  <li>Is it acceptable to show slightly stale data? Where is it not acceptable?</li>
+  <li>Is this global or one region?</li>
+</ul>
+
+<div class="callout bank"><b>In banking and payments</b>
+<p>Always add these non-functional requirements, even if the interviewer doesn't mention them. They show domain knowledge immediately:</p>
+<ul>
+  <li><b>Correctness over availability</b> for money movement: never lose or duplicate a payment.</li>
+  <li><b>Auditability</b>: every change to a balance must be traceable, and history is never edited.</li>
+  <li><b>Idempotency</b>: clients will retry, so every write must be safe to repeat.</li>
+  <li><b>Compliance</b>: data residency, PCI DSS for card data, retention rules.</li>
+  <li><b>Recovery targets</b>: RPO (how much data you may lose: usually zero for a ledger) and RTO (how long you may be down).</li>
+</ul></div>
+
+<h3 id="2-estimates-5-minutes">2. Estimates (5 minutes)</h3>
+<p>Do quick arithmetic to find the scale: requests per second, storage per year, bandwidth. The point is to discover whether you need sharding, caching or a queue, not to get exact numbers. Chapter 02 covers this in detail.</p>
+
+<h3 id="3-api-and-data-model-5-minutes">3. API and data model (5 minutes)</h3>
+<p>Write the main endpoints with their inputs and outputs, then the main tables or documents. This forces you to be concrete and often reveals requirements you missed.</p>
+<pre class="plain">POST /v1/transfers
+  headers: Idempotency-Key: 3f1c…
+  body:    { fromAccountId, toAccountId, amount: { value: "1500", currency: "JPY" } }
+  returns: 201 { transferId, status: "PENDING" | "COMPLETED" | "FAILED" }
+
+GET  /v1/accounts/{id}/transactions?cursor=…&amp;limit=50</pre>
+
+<h3 id="4-high-level-design-10-minutes">4. High-level design (10 minutes)</h3>
+<p>Draw the boxes: clients, load balancer, services, databases, caches, queues, external partners. Walk through one request from start to finish. Keep it simple at this stage. A design that works for the requirements is better than a clever one that you can't finish.</p>
+
+<h3 id="5-deep-dives-15-minutes">5. Deep dives (15 minutes)</h3>
+<p>This is where seniority shows. Pick the 2 or 3 hardest parts of the problem and go deep. Good candidates for a deep dive:</p>
+<ul>
+  <li>The part with the strictest correctness requirement (for payments: double-spend and double-charge prevention).</li>
+  <li>The bottleneck your estimates revealed (a hot account, a write-heavy table).</li>
+  <li>The part that touches an unreliable external system (a bank, a card network).</li>
+</ul>
+<p>For each one, present options, compare them, and commit to one. "We could use a distributed lock, or optimistic locking with a version column. Contention per account is low, so I'll use optimistic locking and retry on conflict."</p>
+
+<h3 id="6-wrap-up-5-minutes">6. Wrap-up (5 minutes)</h3>
+<p>Cover what you haven't: failure modes, monitoring and alerts, how you would deploy safely, and what you would improve with more time. Ending with a short list of known weaknesses is a strong signal, not a weak one.</p>
+
+<h2 id="how-to-talk-during-the-interview">How to talk during the interview</h2>
+<ul>
+  <li><b>Think out loud.</b> The interviewer can only score what they hear.</li>
+  <li><b>Check in at each stage.</b> "Does this scope look right before I move on?"</li>
+  <li><b>Use numbers.</b> "About 2,000 writes per second at peak, so a single Postgres primary is fine for now."</li>
+  <li><b>Name trade-offs explicitly.</b> "This gives us stronger consistency at the cost of higher write latency."</li>
+  <li><b>If you get stuck,</b> say what you are unsure about and pick a reasonable assumption. Silence is worse than a wrong guess you correct later.</li>
+</ul>
+
+<h2 id="common-mistakes">Common mistakes</h2>
+<div class="grid2">
+  <div class="box"><h4>Jumping to the solution</h4><p>Drawing Kafka and Redis in the first two minutes before you know the requirements. It suggests you are reciting a memorised answer.</p></div>
+  <div class="box"><h4>Buzzword architecture</h4><p>Adding components you can't justify. Every box should solve a problem you can name.</p></div>
+  <div class="box"><h4>Staying shallow</h4><p>Spending 30 minutes on the high-level picture and never going deep. Seniors are judged mostly on the deep dives.</p></div>
+  <div class="box"><h4>Ignoring failure</h4><p>Assuming every network call succeeds. In payments, the interesting part is always what happens when the bank times out.</p></div>
+</div>
+
+<h2 id="levels-what-changes-from-senior-to-staff">Levels: what changes from senior to staff</h2>
+<div class="tbl"><table>
+<tr><th>Mid-level</th><th>Senior</th><th>Staff</th></tr>
+<tr><td>Produces a working design with guidance.</td><td>Drives the whole design, picks the right deep dives, explains trade-offs unprompted.</td><td>Also frames the business context, evolution over years, team boundaries and migration plans.</td></tr>
+</table></div>
+
+<h2 id="a-worked-example-in-two-minutes">A worked example in two minutes</h2>
+<p>Prompt: "Design a system that lets users send money to each other." Here is what the first five minutes might sound like:</p>
+<ol class="seq">
+  <li><span class="who">Clarify</span><span>"Is this inside one wallet provider, so both users have balances with us? Or do we pay out to external banks?" Assume internal wallets first.</span></li>
+  <li><span class="who">Functional</span><span>Send money, see balance, see history. Out of scope: KYC, top-up from bank (mention as extension).</span></li>
+  <li><span class="who">Non-functional</span><span>No money created or lost; no duplicate transfers on retry; p99 latency under 1 s; 99.95% availability; full audit trail.</span></li>
+  <li><span class="who">Scale</span><span>30M users, 5M transfers a day, peak 10x average during campaigns.</span></li>
+  <li><span class="who">Direction</span><span>"The core of this is a ledger with double-entry and idempotent transfer requests. I'll focus the deep dive there."</span></li>
+</ol>
+<p>You'll build this exact system in full in chapter 19.</p>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>Why should you write down non-functional requirements before drawing the design?</summary><div>Because they decide the design. "99.99% available" and "strongly consistent balances" lead to very different architectures. If you skip them, you can't justify any of your choices.</div></details>
+<details class="q"><summary>Name three non-functional requirements you should always raise for a payment system.</summary><div>Any three of: no lost or duplicated money (correctness), idempotent writes, auditability with immutable history, compliance (PCI DSS, data residency), recovery targets with RPO of zero for the ledger.</div></details>
+<details class="q"><summary>How do you choose what to deep dive on?</summary><div>Pick the parts with the strictest correctness needs, the bottlenecks your estimates revealed, and integrations with unreliable external systems. Say why you chose them.</div></details>
+<details class="q"><summary>What is a strong way to end the interview?</summary><div>Summarise the design in one or two sentences, then list known weaknesses and what you'd do next with more time: monitoring, failure handling, scaling the next bottleneck.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="interview-framework">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <span></span>
+    <a class="pager-next" href="estimation.html"><small>Next</small>Back-of-the-envelope estimation</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#what-is-being-scored">What is being scored</a><a class="toc-l2" href="#the-45-minute-structure">The 45-minute structure</a><a class="toc-l3" href="#1-requirements-5-minutes">1. Requirements (5 minutes)</a><a class="toc-l3" href="#2-estimates-5-minutes">2. Estimates (5 minutes)</a><a class="toc-l3" href="#3-api-and-data-model-5-minutes">3. API and data model (5 minutes)</a><a class="toc-l3" href="#4-high-level-design-10-minutes">4. High-level design (10 minutes)</a><a class="toc-l3" href="#5-deep-dives-15-minutes">5. Deep dives (15 minutes)</a><a class="toc-l3" href="#6-wrap-up-5-minutes">6. Wrap-up (5 minutes)</a><a class="toc-l2" href="#how-to-talk-during-the-interview">How to talk during the interview</a><a class="toc-l2" href="#common-mistakes">Common mistakes</a><a class="toc-l2" href="#levels-what-changes-from-senior-to-staff">Levels: what changes from senior to staff</a><a class="toc-l2" href="#a-worked-example-in-two-minutes">A worked example in two minutes</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

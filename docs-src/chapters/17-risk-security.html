@@ -1,0 +1,145 @@
+<!-- {"title":"Fraud, compliance and security","part":"Finance and banking","summary":"KYC and AML, real-time fraud checks, card data and PCI DSS, encryption and key management, tamper-evident audit logs, and controls for people.","minutes":35} -->
+
+<p>A payment system is a target. Attackers want to steal money, launder it, or steal data. Regulators require you to know your customers, watch for suspicious activity and protect data. These topics come up in fintech interviews as "how would you prevent fraud?" or as a follow-up on any design.</p>
+
+<h2>Know your customer (KYC)</h2>
+<ul>
+  <li><b>Identity verification</b> at sign-up or before higher limits: ID document, selfie and liveness check (eKYC), or bank account verification.</li>
+  <li><b>Tiered limits</b>: unverified users get low balance and transaction caps; verified users get higher ones; withdrawals to a bank often require full verification. This is common in both Japan and Indonesia.</li>
+  <li><b>Ongoing due diligence</b>: re-verify when risk changes; screen customers against <b>sanctions</b> and <b>politically exposed person</b> lists at onboarding and whenever lists update.</li>
+</ul>
+<p>Design-wise, KYC status is an input to the limits service. Model it as data: <code>kyc_level</code> per user, a rules table mapping levels to limits, and an audit history of every change.</p>
+
+<h2>Anti-money laundering (AML)</h2>
+<ul>
+  <li><b>Transaction monitoring</b> looks for patterns: many small deposits just under a reporting threshold ("structuring"), money in and straight out ("pass-through"), sudden activity on dormant accounts, many senders to one receiver (mule accounts).</li>
+  <li>Alerts go to compliance analysts. Confirmed cases are reported to the national financial intelligence unit (JAFIC in Japan, PPATK in Indonesia) as <b>suspicious transaction reports</b>.</li>
+  <li>Monitoring is mostly <b>asynchronous</b> (minutes to a day later), fed by the event stream from chapter 08. Sanctions screening on cross-border payments is <b>synchronous</b>: the payment waits for the result.</li>
+</ul>
+
+<h2>Real-time fraud checks</h2>
+<p>Fraud checks sit inside the payment request, so they must be fast: typically 50–100 ms in total. A common layered design:</p>
+<div class="flow">
+  <span class="n">Payment request</span><span class="a"></span>
+  <span class="n">Rules<small>hard limits, blocklists, velocity</small></span><span class="a"></span>
+  <span class="n">ML score<small>features from a feature store</small></span><span class="a"></span>
+  <span class="n">Decision<small>approve / step-up / review / decline</small></span>
+</div>
+<ul>
+  <li><b>Rules</b> are explainable and change quickly: "more than 5 payments in 1 minute", "new device and amount over ¥50,000", "merchant on a blocklist".</li>
+  <li><b>ML models</b> score risk from features such as account age, device fingerprint, location, typical amounts and network features (is this receiver linked to known fraud?). Features are precomputed in a <b>feature store</b> (Redis or similar) so the scoring call is fast.</li>
+  <li><b>Step-up</b> instead of decline: ask for PIN, biometrics or 3-D Secure when risk is medium. Fewer good customers are blocked.</li>
+  <li><b>Fail-open or fail-closed?</b> If the fraud service is down, small payments might be allowed with conservative rules (fail open with limits), while large ones are declined or held (fail closed). Decide explicitly.</li>
+</ul>
+<pre><code class="js" data-run>// A tiny real-time rules engine with sliding-window velocity counters.
+class Velocity {
+  constructor() { this.events = new Map(); }           // in production: Redis sorted sets with TTL
+  record(key, t, amount) { (this.events.get(key) || this.events.set(key, []).get(key)).push({ t, amount }); }
+  count(key, t, windowMs) { return (this.events.get(key) || []).filter((e) => t - e.t &lt; windowMs).length; }
+  sum(key, t, windowMs) { return (this.events.get(key) || []).filter((e) => t - e.t &lt; windowMs).reduce((s, e) => s + e.amount, 0); }
+}
+
+const velocity = new Velocity();
+const blockedDevices = new Set(["dev_stolen_1"]);
+const MIN = 60_000, HOUR = 3_600_000;
+
+const rules = [
+  { id: "BLOCKED_DEVICE", action: "DECLINE", hit: (p) => blockedDevices.has(p.deviceId) },
+  { id: "KYC_LIMIT", action: "DECLINE", hit: (p) => p.kycLevel === 0 &amp;&amp; p.amount > 50_000 },
+  { id: "VELOCITY_1MIN", action: "DECLINE", hit: (p) => velocity.count("user:" + p.userId, p.t, MIN) >= 5 },
+  { id: "NEW_DEVICE_HIGH_VALUE", action: "STEP_UP", hit: (p) => p.newDevice &amp;&amp; p.amount >= 30_000 },
+  { id: "HOURLY_AMOUNT", action: "REVIEW", hit: (p) => velocity.sum("user:" + p.userId, p.t, HOUR) + p.amount > 200_000 },
+];
+const SEVERITY = { DECLINE: 3, REVIEW: 2, STEP_UP: 1, APPROVE: 0 };
+
+function assess(p) {
+  const hits = rules.filter((r) => r.hit(p));
+  const action = hits.reduce((a, r) => (SEVERITY[r.action] > SEVERITY[a] ? r.action : a), "APPROVE");
+  if (action !== "DECLINE") velocity.record("user:" + p.userId, p.t, p.amount);
+  return { action, reasons: hits.map((r) => r.id) };
+}
+
+const base = { userId: "u1", deviceId: "dev_a", kycLevel: 2, newDevice: false };
+const tests = [
+  { ...base, amount: 1_200, t: 0 },
+  { ...base, amount: 45_000, t: 5_000, newDevice: true },
+  { ...base, amount: 800, t: 10_000, deviceId: "dev_stolen_1" },
+  { ...base, amount: 60_000, t: 15_000, kycLevel: 0 },
+  ...[20, 25, 30, 35].map((s) => ({ ...base, amount: 900, t: s * 1000 })),
+  { ...base, amount: 160_000, t: 50_000 },
+];
+tests.forEach((p, i) => { const r = assess(p); console.log(`#${i + 1} ¥${p.amount.toLocaleString().padStart(7)} → ${r.action.padEnd(7)} ${r.reasons.join(", ")}`); });</code></pre>
+
+<h2>Card data and PCI DSS</h2>
+<ul>
+  <li>Any system that stores, processes or transmits card numbers (PANs) is in <b>PCI DSS scope</b>, with strict requirements for networks, access, logging and testing.</li>
+  <li><b>Shrink the scope</b>: card details are captured by a PSP's hosted fields or SDK and replaced by a <b>token</b>. Your systems only see the token, so most of your platform stays out of scope.</li>
+  <li>If you must handle PANs (as an issuer or processor), isolate them in a small <b>vault</b> service with its own network segment, encryption with keys in an HSM, and strict access control.</li>
+  <li>Never store the CVV after authorisation. Never log full PANs: mask to the last four digits.</li>
+</ul>
+
+<h2>Encryption and key management</h2>
+<ul>
+  <li><b>In transit</b>: TLS everywhere, including internal service calls (mutual TLS in a service mesh). Partners and banks often require mTLS or VPNs.</li>
+  <li><b>At rest</b>: disk/database encryption, plus application-level encryption for sensitive fields (national ID numbers, bank account numbers).</li>
+  <li><b>Envelope encryption</b>: each record or file is encrypted with a data key; the data key is encrypted by a master key held in a KMS or HSM that never leaves it. Rotating the master key doesn't require re-encrypting all data.</li>
+  <li><b>Searchable fields</b>: to look up an encrypted bank account number, store a keyed hash (HMAC) of it beside the ciphertext and search on the hash.</li>
+  <li><b>Secrets</b> (API keys, database passwords) live in a secrets manager, rotated regularly, never in code or environment files in the repository.</li>
+</ul>
+
+<h2>Tamper-evident audit logs</h2>
+<p>Regulators and auditors need to know who did what and when: who changed a user's limit, who approved a refund. An audit log must be append-only and its integrity checkable. One technique: each record includes a hash of the previous record, so changing any old record breaks the chain.</p>
+<pre><code class="js" data-run>// Hash-chained audit log using SHA-256 (Web Crypto: works in browsers and Node 18+).
+const enc = new TextEncoder();
+const sha256 = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+
+class AuditLog {
+  constructor() { this.records = []; }
+  async append(actor, action, details) {
+    const prevHash = this.records.length ? this.records[this.records.length - 1].hash : "0".repeat(64);
+    const body = { seq: this.records.length + 1, at: new Date().toISOString(), actor, action, details, prevHash };
+    this.records.push({ ...body, hash: await sha256(JSON.stringify(body)) });
+  }
+  async verify() {
+    for (let i = 0; i &lt; this.records.length; i++) {
+      const { hash, ...body } = this.records[i];
+      const expectedPrev = i ? this.records[i - 1].hash : "0".repeat(64);
+      if (body.prevHash !== expectedPrev || (await sha256(JSON.stringify(body))) !== hash) return `broken at record ${i + 1}`;
+    }
+    return "intact";
+  }
+}
+
+const log = new AuditLog();
+await log.append("ops:yuki", "LIMIT_CHANGED", { userId: "u1", from: 100000, to: 500000, ticket: "OPS-311" });
+await log.append("ops:budi", "REFUND_APPROVED", { paymentId: "pay_9", amount: 1500 });
+await log.append("system", "ACCOUNT_FROZEN", { userId: "u7", reason: "AML_ALERT_88" });
+console.log("verify:", await log.verify());
+
+log.records[1].details.amount = 15000;            // someone edits history directly in the database
+console.log("after tampering:", await log.verify());
+console.log("Also: ship records to write-once storage (object lock), and anchor the latest hash somewhere separate every day.");</code></pre>
+
+<h2>Controls for people</h2>
+<ul>
+  <li><b>Least privilege</b>: engineers don't have standing write access to production money tables. Access is requested, approved, time-limited and logged.</li>
+  <li><b>Maker-checker (four eyes)</b>: sensitive operations (manual ledger adjustments, large refunds, limit changes, releasing a frozen account) need one person to propose and a different person to approve. Enforce it in the tool, not by policy alone.</li>
+  <li><b>Segregation of duties</b>: the person who can create a payout can't also approve it, and nobody can change the audit log.</li>
+  <li><b>Manual adjustments go through the ledger</b> as normal journal entries with a reason and approver, never as direct database updates.</li>
+</ul>
+
+<h2>Data protection and residency</h2>
+<ul>
+  <li>Personal data laws (Japan's APPI, Indonesia's Personal Data Protection Law, GDPR in Europe) govern what you collect, how long you keep it, and where it may be transferred.</li>
+  <li>Financial regulators may require that certain data or systems stay in the country, or that you can provide data to inspectors quickly. This affects where your primary region is and whether cross-border replication is allowed.</li>
+  <li>Retention conflicts: privacy law says delete when no longer needed; financial law says keep transaction records for years. Separate the two: pseudonymise personal details while keeping the financial record.</li>
+</ul>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>The fraud scoring service is down. What happens to payments?</summary><div>It's a deliberate policy decision. A common answer: fall back to built-in rules, allow low-value payments from established users (fail open with tight limits), and hold or decline high-value or high-risk ones (fail closed). Alert immediately.</div></details>
+<details class="q"><summary>How do you keep most of your platform out of PCI DSS scope?</summary><div>Never let raw card numbers reach your systems: use the PSP's hosted fields or SDK to tokenize card data, and work only with tokens. If you must handle PANs, isolate them in a small dedicated vault service.</div></details>
+<details class="q"><summary>What's envelope encryption?</summary><div>Data is encrypted with a data key, and the data key is itself encrypted with a master key kept in a KMS or HSM. You store the encrypted data key with the data. The master key never leaves the KMS, and rotating it doesn't require re-encrypting all data.</div></details>
+<details class="q"><summary>Why is a hash chain useful for audit logs?</summary><div>Each record includes the hash of the previous one, so altering or deleting any past record changes its hash and breaks every link after it. Tampering becomes detectable.</div></details>
+<details class="q"><summary>What is maker-checker?</summary><div>A control where one person initiates a sensitive action and a different, authorised person must approve it before it takes effect, enforced by the system.</div></details>
+</section>

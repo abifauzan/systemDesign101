@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stacks, heaps, binary search and linked lists · System Design &amp; Coding Handbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=Space+Grotesk:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body data-slug="stacks-heaps-search">
+<header class="topbar">
+  <button class="menu-btn" id="menu-btn" type="button" aria-label="Open chapter list" aria-expanded="false">☰</button>
+  <a class="brand" href="index.html">System Design &amp; Coding Handbook</a>
+  <div class="search">
+    <input id="search" type="search" placeholder="Search the handbook" autocomplete="off" aria-label="Search the handbook">
+    <div class="search-results" id="search-results" hidden></div>
+  </div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar" aria-label="Chapters">
+    <a class="nav-home" href="index.html">Home: learning path</a>
+    
+    <div class="nav-part">Start here</div>
+    <a class="nav-link" href="interview-framework.html" data-slug="interview-framework"><span class="nav-num">01</span><span class="nav-title">The system design interview</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="estimation.html" data-slug="estimation"><span class="nav-num">02</span><span class="nav-title">Back-of-the-envelope estimation</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Building blocks</div>
+    <a class="nav-link" href="networking-apis.html" data-slug="networking-apis"><span class="nav-num">03</span><span class="nav-title">Networking and API design</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="load-balancing.html" data-slug="load-balancing"><span class="nav-num">04</span><span class="nav-title">Load balancers, proxies and gateways</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="caching.html" data-slug="caching"><span class="nav-num">05</span><span class="nav-title">Caching</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="databases.html" data-slug="databases"><span class="nav-num">06</span><span class="nav-title">Databases: indexes, replication and sharding</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="transactions.html" data-slug="transactions"><span class="nav-num">07</span><span class="nav-title">Transactions, isolation and locking</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="messaging.html" data-slug="messaging"><span class="nav-num">08</span><span class="nav-title">Queues, streams and events</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-systems.html" data-slug="distributed-systems"><span class="nav-num">09</span><span class="nav-title">Distributed systems essentials</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reliability.html" data-slug="reliability"><span class="nav-num">10</span><span class="nav-title">Reliability patterns</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Finance and banking</div>
+    <a class="nav-link" href="how-money-moves.html" data-slug="how-money-moves"><span class="nav-num">11</span><span class="nav-title">How money moves</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="money-in-code.html" data-slug="money-in-code"><span class="nav-num">12</span><span class="nav-title">Representing money in code</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="ledger.html" data-slug="ledger"><span class="nav-num">13</span><span class="nav-title">Double-entry ledgers</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="idempotency.html" data-slug="idempotency"><span class="nav-num">14</span><span class="nav-title">Idempotency and exactly-once payments</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="distributed-transactions.html" data-slug="distributed-transactions"><span class="nav-num">15</span><span class="nav-title">Sagas, outbox and distributed transactions</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="reconciliation.html" data-slug="reconciliation"><span class="nav-num">16</span><span class="nav-title">Reconciliation and settlement</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="risk-security.html" data-slug="risk-security"><span class="nav-num">17</span><span class="nav-title">Fraud, compliance and security</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Case studies</div>
+    <a class="nav-link" href="case-payment-system.html" data-slug="case-payment-system"><span class="nav-num">18</span><span class="nav-title">Case study: design a payment system</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-digital-wallet.html" data-slug="case-digital-wallet"><span class="nav-num">19</span><span class="nav-title">Case study: design a digital wallet</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="case-qr-campaign.html" data-slug="case-qr-campaign"><span class="nav-num">20</span><span class="nav-title">Case study: QR payments at campaign peak</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="classic-problems.html" data-slug="classic-problems"><span class="nav-num">21</span><span class="nav-title">Classic problems in brief</span><span class="nav-check" aria-hidden="true"></span></a>
+    <div class="nav-part">Coding in JavaScript</div>
+    <a class="nav-link" href="js-essentials.html" data-slug="js-essentials"><span class="nav-num">22</span><span class="nav-title">JavaScript for coding interviews</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="arrays-hashing.html" data-slug="arrays-hashing"><span class="nav-num">23</span><span class="nav-title">Arrays, hashing, two pointers and sliding windows</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link active" href="stacks-heaps-search.html" data-slug="stacks-heaps-search" aria-current="page"><span class="nav-num">24</span><span class="nav-title">Stacks, heaps, binary search and linked lists</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="trees-graphs.html" data-slug="trees-graphs"><span class="nav-num">25</span><span class="nav-title">Trees and graphs</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="dp-backtracking-intervals.html" data-slug="dp-backtracking-intervals"><span class="nav-num">26</span><span class="nav-title">Dynamic programming, backtracking and intervals</span><span class="nav-check" aria-hidden="true"></span></a><a class="nav-link" href="machine-coding.html" data-slug="machine-coding"><span class="nav-num">27</span><span class="nav-title">Practical coding rounds in JavaScript</span><span class="nav-check" aria-hidden="true"></span></a>
+  </nav>
+  <main class="content" id="content">
+<article class="chapter">
+  <div class="eyebrow">Chapter 24 · Coding in JavaScript · about 45 min</div>
+  <h1>Stacks, heaps, binary search and linked lists</h1>
+  <p class="lede">Monotonic stacks, a priority queue you can write from memory, binary search on the answer, and the linked list moves interviewers expect.</p>
+  
+
+<h2 id="stacks">Stacks</h2>
+<p><b>Recognise it</b>: matching pairs (brackets, tags), undo, "the most recent unresolved item", parsing expressions.</p>
+<h3 id="problem-valid-brackets">Problem: valid brackets</h3>
+<pre><code class="js" data-run>function isValid(s) {
+  const pairs = { ")": "(", "]": "[", "}": "{" };
+  const stack = [];
+  for (const ch of s) {
+    if ("([{".includes(ch)) stack.push(ch);
+    else if (ch in pairs) { if (stack.pop() !== pairs[ch]) return false; }
+  }
+  return stack.length === 0;
+}
+console.log(isValid("{[()]}"), isValid("([)]"), isValid("(("), isValid(""));</code></pre>
+
+<h3 id="monotonic-stack-next-higher-price">Monotonic stack: next higher price</h3>
+<p>For each day, how many days until the price is higher? A stack of indices whose answer isn't known yet, kept in decreasing price order. Each index is pushed and popped once: O(n).</p>
+<pre><code class="js" data-run>function daysUntilHigher(prices) {
+  const result = new Array(prices.length).fill(0);
+  const stack = [];                                   // indices with decreasing prices
+  prices.forEach((p, i) => {
+    while (stack.length &amp;&amp; prices[stack[stack.length - 1]] &lt; p) {
+      const j = stack.pop();
+      result[j] = i - j;
+    }
+    stack.push(i);
+  });
+  return result;
+}
+console.log(daysUntilHigher([73, 74, 75, 71, 69, 72, 76, 73]));   // [1,1,4,2,1,1,0,0]</code></pre>
+
+<h3 id="problem-evaluate-an-expression-calculator">Problem: evaluate an expression (calculator)</h3>
+<pre><code class="js" data-run>// + - * / and parentheses, integer division toward zero. One pass with a stack per bracket level.
+function calculate(s) {
+  let i = 0;
+  function parse() {
+    const stack = []; let num = 0, op = "+";
+    while (i &lt; s.length) {
+      const ch = s[i++];
+      if (ch >= "0" &amp;&amp; ch &lt;= "9") num = num * 10 + Number(ch);
+      if (ch === "(") num = parse();
+      if ("+-*/)".includes(ch) || i === s.length) {
+        if (op === "+") stack.push(num);
+        else if (op === "-") stack.push(-num);
+        else if (op === "*") stack.push(stack.pop() * num);
+        else if (op === "/") stack.push(Math.trunc(stack.pop() / num));
+        op = ch; num = 0;
+        if (ch === ")") break;
+      }
+    }
+    return stack.reduce((a, b) => a + b, 0);
+  }
+  return parse();
+}
+console.log(calculate("1500 - 2*(100+50) / 3"), calculate("2*(3+4)*5"), calculate("7/2"));</code></pre>
+
+<h2 id="heaps-priority-queues">Heaps (priority queues)</h2>
+<p><b>Recognise it</b>: "top k", "k smallest", "merge k sorted", "always process the next earliest/cheapest", scheduling. JavaScript has no built-in heap, so learn this one:</p>
+<pre><code class="js" data-run>class Heap {
+  constructor(compare = (a, b) => a - b) { this.a = []; this.cmp = compare; }   // min-heap by default
+  get size() { return this.a.length; }
+  peek() { return this.a[0]; }
+  push(x) {
+    const a = this.a; a.push(x);
+    let i = a.length - 1;
+    while (i > 0) {                                   // sift up
+      const p = (i - 1) >> 1;
+      if (this.cmp(a[i], a[p]) >= 0) break;
+      [a[i], a[p]] = [a[p], a[i]]; i = p;
+    }
+  }
+  pop() {
+    const a = this.a; if (!a.length) return undefined;
+    const top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last; let i = 0;
+      for (;;) {                                        // sift down
+        const l = 2 * i + 1, r = l + 1; let m = i;
+        if (l &lt; a.length &amp;&amp; this.cmp(a[l], a[m]) &lt; 0) m = l;
+        if (r &lt; a.length &amp;&amp; this.cmp(a[r], a[m]) &lt; 0) m = r;
+        if (m === i) break;
+        [a[i], a[m]] = [a[m], a[i]]; i = m;
+      }
+    }
+    return top;
+  }
+}
+// push and pop are O(log n); peek is O(1).
+const h = new Heap();
+[5, 3, 8, 1, 9, 2].forEach((x) => h.push(x));
+const out = []; while (h.size) out.push(h.pop());
+console.log(out);
+globalThis.Heap = Heap;   // reuse in the next examples on this page</code></pre>
+
+<h3 id="problem-top-k-merchants-by-volume-o-n-log-k">Problem: top k merchants by volume, O(n log k)</h3>
+<pre><code class="js" data-run>// Keep a min-heap of size k: the smallest of the current top k sits on top and is evicted first.
+const Heap = globalThis.Heap; if (!Heap) throw new Error("Press Run on the Heap class example above first.");
+function topKByVolume(volumes, k) {
+  const heap = new Heap((a, b) => a[1] - b[1]);
+  for (const entry of Object.entries(volumes)) {
+    heap.push(entry);
+    if (heap.size > k) heap.pop();
+  }
+  const res = []; while (heap.size) res.push(heap.pop());
+  return res.reverse();
+}
+console.log(JSON.stringify(topKByVolume({ lawson: 820, famima: 640, "7eleven": 990, starbucks: 310, uniqlo: 700 }, 3)));</code></pre>
+
+<h3 id="problem-merge-k-sorted-settlement-files">Problem: merge k sorted settlement files</h3>
+<pre><code class="js" data-run>// Each file is sorted by time. Merge them all: heap holds the next item of each file. O(N log k).
+const Heap = globalThis.Heap; if (!Heap) throw new Error("Press Run on the Heap class example above first.");
+function mergeK(files) {
+  const heap = new Heap((a, b) => a.item.t - b.item.t);
+  files.forEach((f, fi) => f.length &amp;&amp; heap.push({ item: f[0], fi, idx: 0 }));
+  const out = [];
+  while (heap.size) {
+    const { item, fi, idx } = heap.pop();
+    out.push(item.id);
+    if (idx + 1 &lt; files[fi].length) heap.push({ item: files[fi][idx + 1], fi, idx: idx + 1 });
+  }
+  return out;
+}
+console.log(mergeK([
+  [{ id: "a1", t: 1 }, { id: "a2", t: 7 }],
+  [{ id: "b1", t: 2 }, { id: "b2", t: 3 }, { id: "b3", t: 10 }],
+  [{ id: "c1", t: 5 }],
+]).join(" "));</code></pre>
+
+<h3 id="problem-process-payout-jobs-by-priority-then-arrival">Problem: process payout jobs by priority, then arrival</h3>
+<pre><code class="js" data-run>const Heap = globalThis.Heap;
+const jobs = new Heap((a, b) => a.priority - b.priority || a.seq - b.seq);   // 0 = most urgent
+let seq = 0;
+const add = (name, priority) => jobs.push({ name, priority, seq: seq++ });
+add("weekly merchant payout", 2); add("fraud refund", 0); add("salary disbursement", 1); add("another fraud refund", 0);
+const order = []; while (jobs.size) order.push(jobs.pop().name);
+console.log(order.join(" → "));</code></pre>
+
+<h2 id="binary-search">Binary search</h2>
+<p><b>Recognise it</b>: sorted data, or a yes/no question that flips once as a number grows ("can we finish with capacity x?"). Each step halves the range: O(log n).</p>
+<h3 id="the-two-templates">The two templates</h3>
+<pre><code class="js" data-run>// 1. Exact match
+function search(a, target) {
+  let lo = 0, hi = a.length - 1;
+  while (lo &lt;= hi) {
+    const mid = lo + ((hi - lo) >> 1);
+    if (a[mid] === target) return mid;
+    if (a[mid] &lt; target) lo = mid + 1; else hi = mid - 1;
+  }
+  return -1;
+}
+// 2. Lower bound: first index with a[i] >= target (insertion point). Most useful in practice.
+function lowerBound(a, target) {
+  let lo = 0, hi = a.length;
+  while (lo &lt; hi) {
+    const mid = (lo + hi) >> 1;
+    if (a[mid] &lt; target) lo = mid + 1; else hi = mid;
+  }
+  return lo;
+}
+const times = [100, 205, 205, 310, 480, 900];
+console.log(search(times, 310), search(times, 311));
+console.log("first payment at or after t=205:", lowerBound(times, 205), "| after t=500:", lowerBound(times, 500));</code></pre>
+
+<h3 id="binary-search-on-the-answer">Binary search on the answer</h3>
+<p>Problem: payments must be processed in order, over at most <code>days</code> days. What is the minimum daily processing capacity? Capacity too small → needs too many days; the answer flips once, so binary search it.</p>
+<pre><code class="js" data-run>function minCapacity(batches, days) {
+  const daysNeeded = (cap) => {
+    let d = 1, load = 0;
+    for (const b of batches) { if (load + b > cap) { d++; load = 0; } load += b; }
+    return d;
+  };
+  let lo = Math.max(...batches), hi = batches.reduce((a, b) => a + b, 0);
+  while (lo &lt; hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (daysNeeded(mid) &lt;= days) hi = mid; else lo = mid + 1;
+  }
+  return lo;
+}
+console.log(minCapacity([1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 5));   // 15
+console.log(minCapacity([3, 2, 2, 4, 1, 4], 3));                 // 6
+// O(n log S), where S is the sum of the batches.</code></pre>
+
+<h3 id="problem-look-up-the-fx-rate-in-force-at-a-time">Problem: look up the FX rate in force at a time</h3>
+<pre><code class="js" data-run>// Rates change at known times; find the rate effective at time t (last change at or before t).
+const rates = [{ t: 0, rate: "151.20" }, { t: 600, rate: "151.35" }, { t: 1200, rate: "150.90" }, { t: 1800, rate: "151.05" }];
+function rateAt(t) {
+  let lo = 0, hi = rates.length;            // find first index with rates[i].t > t
+  while (lo &lt; hi) { const mid = (lo + hi) >> 1; if (rates[mid].t &lt;= t) lo = mid + 1; else hi = mid; }
+  return lo === 0 ? null : rates[lo - 1].rate;
+}
+console.log(rateAt(0), rateAt(599), rateAt(600), rateAt(5000), rateAt(-1));</code></pre>
+
+<h2 id="linked-lists">Linked lists</h2>
+<p>Less common in modern interviews but still asked. The key techniques: a dummy head node, and slow/fast pointers.</p>
+<pre><code class="js" data-run>class Node { constructor(val, next = null) { this.val = val; this.next = next; } }
+const fromArray = (arr) => arr.reduceRight((next, v) => new Node(v, next), null);
+const toArray = (head) => { const a = []; for (let n = head; n; n = n.next) a.push(n.val); return a; };
+
+// Reverse in place: O(n), O(1)
+function reverse(head) {
+  let prev = null;
+  while (head) { const next = head.next; head.next = prev; prev = head; head = next; }
+  return prev;
+}
+// Merge two sorted lists using a dummy head
+function merge(a, b) {
+  const dummy = new Node(0); let t = dummy;
+  while (a &amp;&amp; b) { if (a.val &lt;= b.val) { t.next = a; a = a.next; } else { t.next = b; b = b.next; } t = t.next; }
+  t.next = a || b;
+  return dummy.next;
+}
+// Cycle detection (Floyd): fast moves 2, slow moves 1; they meet if there's a cycle
+function hasCycle(head) {
+  let slow = head, fast = head;
+  while (fast &amp;&amp; fast.next) { slow = slow.next; fast = fast.next.next; if (slow === fast) return true; }
+  return false;
+}
+// Middle node
+function middle(head) { let s = head, f = head; while (f &amp;&amp; f.next) { s = s.next; f = f.next.next; } return s.val; }
+
+console.log(toArray(reverse(fromArray([1, 2, 3, 4]))));
+console.log(toArray(merge(fromArray([1, 4, 9]), fromArray([2, 3, 10]))));
+const loop = fromArray([1, 2, 3]); loop.next.next.next = loop.next;
+console.log("cycle:", hasCycle(loop), hasCycle(fromArray([1, 2, 3])), "| middle of 1..5:", middle(fromArray([1, 2, 3, 4, 5])));</code></pre>
+
+<section class="check">
+<h2 id="check-yourself">Check yourself</h2>
+<details class="q"><summary>Why is "top k" with a min-heap of size k O(n log k) and not O(n log n)?</summary><div>The heap never holds more than k items, so each push and pop costs O(log k), done n times.</div></details>
+<details class="q"><summary>When can you binary search on the answer?</summary><div>When there's a monotonic yes/no check: if capacity x works, every larger capacity also works. Then search for the smallest x that works.</div></details>
+<details class="q"><summary>Why does a monotonic stack solution run in O(n) despite the inner while loop?</summary><div>Each index is pushed once and popped at most once, so across the whole run the inner loop does at most n pops in total.</div></details>
+</section>
+
+  <div class="chapter-end">
+    <button class="done-btn" id="done-btn" type="button" data-slug="stacks-heaps-search">Mark this chapter as done</button>
+  </div>
+  <nav class="pager" aria-label="Previous and next chapter">
+    <a class="pager-prev" href="arrays-hashing.html"><small>Previous</small>Arrays, hashing, two pointers and sliding windows</a>
+    <a class="pager-next" href="trees-graphs.html"><small>Next</small>Trees and graphs</a>
+  </nav>
+</article></main>
+  <aside class="toc" aria-label="On this page"><div class="toc-h">On this page</div><a class="toc-l2" href="#stacks">Stacks</a><a class="toc-l3" href="#problem-valid-brackets">Problem: valid brackets</a><a class="toc-l3" href="#monotonic-stack-next-higher-price">Monotonic stack: next higher price</a><a class="toc-l3" href="#problem-evaluate-an-expression-calculator">Problem: evaluate an expression (calculator)</a><a class="toc-l2" href="#heaps-priority-queues">Heaps (priority queues)</a><a class="toc-l3" href="#problem-top-k-merchants-by-volume-o-n-log-k">Problem: top k merchants by volume, O(n log k)</a><a class="toc-l3" href="#problem-merge-k-sorted-settlement-files">Problem: merge k sorted settlement files</a><a class="toc-l3" href="#problem-process-payout-jobs-by-priority-then-arrival">Problem: process payout jobs by priority, then arrival</a><a class="toc-l2" href="#binary-search">Binary search</a><a class="toc-l3" href="#the-two-templates">The two templates</a><a class="toc-l3" href="#binary-search-on-the-answer">Binary search on the answer</a><a class="toc-l3" href="#problem-look-up-the-fx-rate-in-force-at-a-time">Problem: look up the FX rate in force at a time</a><a class="toc-l2" href="#linked-lists">Linked lists</a><a class="toc-l2" href="#check-yourself">Check yourself</a></aside>
+</div>
+<script src="assets/search-index.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>

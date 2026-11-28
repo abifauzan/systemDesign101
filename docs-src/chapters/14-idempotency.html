@@ -1,0 +1,157 @@
+<!-- {"title":"Idempotency and exactly-once payments","part":"Finance and banking","summary":"How to make sure a payment happens once and only once, even with retries, timeouts and crashes, including payment state machines.","minutes":35} -->
+
+<p>Charging a customer twice is the worst bug a payment system can have. It happens because networks fail in ambiguous ways: the client sends a payment, the server processes it, and the response is lost. The client doesn't know whether it worked and retries. This chapter shows how to make that retry harmless.</p>
+
+<h2>Exactly once = at least once + at most once</h2>
+<ul>
+  <li><b>At least once</b> comes from <b>retries</b>: keep trying until you get a definite answer.</li>
+  <li><b>At most once</b> comes from <b>idempotency</b>: a repeated request with the same key has no extra effect and returns the same result.</li>
+</ul>
+<p>Together they give the effect of exactly once, even though messages may be delivered several times.</p>
+
+<h2>The idempotency key</h2>
+<ul>
+  <li>The <b>client</b> generates a unique key per logical operation (UUIDv7 or ULID) and sends it in an <code>Idempotency-Key</code> header.</li>
+  <li>The client <b>reuses the same key for every retry</b> of that operation, and creates a new key only for a new operation. The mobile app should generate it when the user taps Pay and store it until it gets a final answer.</li>
+  <li>The <b>server</b> stores the key with the request fingerprint and the final response, and keeps it long enough to cover all retries (24 hours to several days).</li>
+  <li>Keys are scoped to the caller: <code>(merchant_id, key)</code> or <code>(user_id, key)</code>, so two clients can't collide.</li>
+</ul>
+
+<h2>Server algorithm</h2>
+<ol class="seq">
+  <li><span class="who">Look up key</span><span>Insert a row <code>(scope, key, fingerprint, status='IN_PROGRESS')</code>. The unique constraint makes this atomic: only one request can create it.</span></li>
+  <li><span class="who">Already exists, COMPLETED</span><span>If the fingerprint matches, return the stored response. If the body differs, return <b>409</b> or <b>422</b> ("key reused with different parameters").</span></li>
+  <li><span class="who">Already exists, IN_PROGRESS</span><span>Another request with this key is running. Return <b>409</b> with "retry later", don't run it twice.</span></li>
+  <li><span class="who">New</span><span>Do the work. Write the business result and update the key row to COMPLETED with the response, <b>in the same database transaction</b> where possible.</span></li>
+  <li><span class="who">Crash in the middle</span><span>A row stuck IN_PROGRESS is recovered later: a retry after a lease timeout picks it up and resumes from the last saved step.</span></li>
+</ol>
+
+<pre><code class="js" data-run>// Idempotent payment endpoint with fingerprinting and concurrent-request protection.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const keys = new Map();      // in production: a table with UNIQUE(scope, key)
+const payments = [];
+let charges = 0;
+
+function fingerprint(body) { return JSON.stringify(body, Object.keys(body).sort()); }
+
+async function createPayment(scope, idemKey, body) {
+  const id = scope + ":" + idemKey;
+  const fp = fingerprint(body);
+  const existing = keys.get(id);
+  if (existing) {
+    if (existing.fp !== fp) return { status: 422, body: { error: "IDEMPOTENCY_KEY_REUSED", message: "same key, different request" } };
+    if (existing.state === "IN_PROGRESS") return { status: 409, body: { error: "REQUEST_IN_PROGRESS" } };
+    return { ...existing.response, replayed: true };
+  }
+  keys.set(id, { fp, state: "IN_PROGRESS" });                 // atomic insert in a real DB
+  try {
+    await sleep(20);                                           // call PSP / post to ledger…
+    charges++;
+    const payment = { id: "pay_" + (payments.length + 1), amount: body.amount, status: "SUCCEEDED" };
+    payments.push(payment);
+    const response = { status: 201, body: payment };
+    keys.set(id, { fp, state: "COMPLETED", response });        // same transaction as the payment row
+    return response;
+  } catch (e) {
+    keys.delete(id);                                           // safe to retry: nothing happened
+    throw e;
+  }
+}
+
+const body = { amount: "1500", currency: "JPY", merchantId: "m_1" };
+// The app double-submits (user taps twice) and later retries after a lost response.
+const [r1, r2] = await Promise.all([createPayment("user_1", "K1", body), createPayment("user_1", "K1", body)]);
+const r3 = await createPayment("user_1", "K1", body);
+const r4 = await createPayment("user_1", "K1", { ...body, amount: "15000" });
+console.log("first:   ", r1.status, JSON.stringify(r1.body));
+console.log("parallel:", r2.status, JSON.stringify(r2.body));
+console.log("retry:   ", r3.status, "replayed:", r3.replayed);
+console.log("misuse:  ", r4.status, JSON.stringify(r4.body));
+console.log("customer charged", charges, "time(s)");</code></pre>
+
+<h3>What to store and when to respond</h3>
+<ul>
+  <li><b>Store the response for both success and business failures</b> (declined, insufficient funds). A retry must get the same decline, not a fresh attempt that might now succeed.</li>
+  <li><b>Don't store transient failures</b> (500 from a dependency before any side effect). Delete or reset the key so the client may retry.</li>
+  <li>If a side effect may have happened (you called the bank and it timed out), the key stays IN_PROGRESS and the payment moves to an <b>UNKNOWN</b> state until you've found out. Never let a retry start a second bank call with a new reference.</li>
+</ul>
+
+<h2>Idempotency all the way down</h2>
+<p>Your API being idempotent isn't enough. Every step must be safe to repeat:</p>
+<div class="tbl"><table>
+<tr><th>Step</th><th>How to make it idempotent</th></tr>
+<tr><td>Client → your API</td><td>Idempotency-Key header</td></tr>
+<tr><td>Your service → PSP or bank</td><td>Send your own stable reference (payment id) as their idempotency key or "merchant reference"; most PSPs and banks reject duplicates</td></tr>
+<tr><td>Ledger posting</td><td>Unique constraint on the journal entry's idempotency key (payment id + step)</td></tr>
+<tr><td>Event consumers</td><td>Processed-message table keyed by event id (chapter 08)</td></tr>
+<tr><td>Webhooks to merchants</td><td>Event id in every webhook; merchants told to deduplicate</td></tr>
+</table></div>
+
+<h2>Payment state machines</h2>
+<p>A payment moves through a fixed set of states, and only certain transitions are allowed. Enforcing the state machine in code and in the database stops impossible changes, like refunding a payment that never succeeded or succeeding a payment twice.</p>
+<div class="flow">
+  <span class="n">CREATED</span><span class="a"></span>
+  <span class="n">PROCESSING</span><span class="a"></span>
+  <span class="n">SUCCEEDED</span><span class="a"></span>
+  <span class="n">PARTIALLY_REFUNDED</span><span class="a"></span>
+  <span class="n">REFUNDED</span>
+</div>
+<p class="flow-cap">PROCESSING can also go to FAILED or UNKNOWN; UNKNOWN resolves to SUCCEEDED or FAILED after a status check or reconciliation.</p>
+
+<pre><code class="js" data-run>const TRANSITIONS = {
+  CREATED: ["PROCESSING", "CANCELLED"],
+  PROCESSING: ["SUCCEEDED", "FAILED", "UNKNOWN"],
+  UNKNOWN: ["SUCCEEDED", "FAILED"],                   // resolved by status query or reconciliation
+  SUCCEEDED: ["PARTIALLY_REFUNDED", "REFUNDED", "DISPUTED"],
+  PARTIALLY_REFUNDED: ["PARTIALLY_REFUNDED", "REFUNDED", "DISPUTED"],
+  DISPUTED: ["SUCCEEDED", "REFUNDED"],                // dispute won / lost
+  FAILED: [], CANCELLED: [], REFUNDED: [],
+};
+
+class Payment {
+  constructor(id, amount) { Object.assign(this, { id, amount, refunded: 0, status: "CREATED", version: 1, history: ["CREATED"] }); }
+  transition(to, { expectedVersion } = {}) {
+    if (expectedVersion !== undefined &amp;&amp; expectedVersion !== this.version) throw new Error(`version conflict on ${this.id}`);
+    if (to === this.status &amp;&amp; to !== "PARTIALLY_REFUNDED") return false;  // idempotent: already there
+    if (!TRANSITIONS[this.status].includes(to)) throw new Error(`illegal transition ${this.status} → ${to}`);
+    this.status = to; this.version++; this.history.push(to);
+    return true;
+    // SQL: UPDATE payments SET status=$to, version=version+1 WHERE id=$id AND status=$from AND version=$v
+  }
+  refund(amount) {
+    if (this.refunded + amount > this.amount) throw new Error("refund exceeds captured amount");
+    this.refunded += amount;
+    this.transition(this.refunded === this.amount ? "REFUNDED" : "PARTIALLY_REFUNDED");
+  }
+}
+
+const p = new Payment("pay_1", 1500);
+p.transition("PROCESSING");
+p.transition("UNKNOWN");                 // bank timed out
+p.transition("SUCCEEDED");               // status query says it went through
+console.log("duplicate success webhook changes state?", p.transition("SUCCEEDED"));
+p.refund(500);
+p.refund(1000);
+console.log(p.history.join(" → "));
+for (const bad of [() => p.transition("PROCESSING"), () => p.refund(1)]) {
+  try { bad(); } catch (e) { console.log("blocked:", e.message); }
+}</code></pre>
+
+<h2>Handling the unknown outcome</h2>
+<p>The hardest case: you called the bank, and the call timed out. Did the money move?</p>
+<ol>
+  <li>Mark the payment <b>UNKNOWN</b>. Don't tell the user it failed: if they pay again with a new key, they might be charged twice.</li>
+  <li>Retry the same request with the <b>same reference</b> if the partner supports idempotent requests, or call the partner's <b>status inquiry</b> API with your reference.</li>
+  <li>Show the user "Processing, we'll notify you", and resolve within seconds to minutes in most cases.</li>
+  <li>If still unknown, the end-of-day <b>reconciliation</b> against the bank's settlement file is the final answer (chapter 16). Payments still unknown after that go to an operations queue.</li>
+</ol>
+
+<div class="callout tip"><b>Interview tip</b><p>When the interviewer asks "what if the bank call times out?", the strong answer has four parts: the payment goes to an UNKNOWN state, you query or retry with the same reference, the user sees "processing" rather than a failure, and reconciliation is the safety net. Most candidates only say "retry".</p></div>
+
+<section class="check">
+<h2>Check yourself</h2>
+<details class="q"><summary>Who generates the idempotency key, and when?</summary><div>The client, once per logical operation (for example when the user taps Pay), and it reuses the same key for every retry of that operation.</div></details>
+<details class="q"><summary>A retry arrives while the first request is still running. What should the server do?</summary><div>Not run it again. The unique key row is IN_PROGRESS, so return 409 (request in progress) and let the client retry later, when it'll get the stored result.</div></details>
+<details class="q"><summary>The first attempt was declined for insufficient funds. The user tops up and the app retries with the same key. What happens?</summary><div>The stored decline is returned, because the key represents that attempt. To pay again after topping up, the app must create a new key: it's a new operation.</div></details>
+<details class="q"><summary>Why is "SUCCEEDED → SUCCEEDED" treated as a no-op instead of an error?</summary><div>Duplicate webhooks and retried status updates are normal. Treating a repeat of the current state as a no-op makes the transition idempotent, while illegal transitions still raise errors.</div></details>
+</section>
